@@ -17,9 +17,13 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 | Motors | six 2838 350 KV waterproof brushless, 22.2 V |
 | Parts | about A$1,470, in three stages |
 
-**The ring adds no push over plain backward jets on the same water power.** It is level at rest, 11% behind at 1 m/s and about 20% behind at 1.5 m/s. Finding a shape that beats plain jets is the next job.
+**The ring adds no push over plain backward jets on the same water power.** It is level at rest, 11% behind at 1 m/s and about 20% behind at 1.5 m/s. The simulator below went looking for a shape that does better.
 
 ![Push against speed](pictures/push-vs-speed.png)
+
+## The simulator
+
+48 shapes and 124 flow runs, with sliders to try your own. See [`simulator/`](simulator/).
 
 ## What's in here
 
@@ -31,7 +35,8 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 | `test-rig/` | Parts for the one-pump test, the first thing worth building |
 | `pictures/` | Cutaway, flow, wiring and test pictures |
 | `model/` | Saved copy of the 3D model project |
-| `simulation/` | Flow simulation code (OpenFOAM 1912, gmsh, Python) |
+| `simulator/` | Shape simulator: page with sliders, flow runs, results table |
+| `simulation/` | First round of flow simulation code (OpenFOAM 1912, gmsh, Python) |
 
 ## About the simulation code
 

@@ -1,0 +1,112 @@
+/* Shape + quick sums behind the sliders. Used by the page and, through node, by fit.py.
+   dims/build mirror ../flow/shape.py. Lengths in mm, everything else in SI units. */
+const M = (() => {
+  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14};
+  const TB=4.15,TO=7.7,WP=37.35,LP=80,LIP=1.5,TE=1.5,RHO=1000,Q0=.0177;
+  const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+  const smooth=(x0,r0,x1,r1,n=24)=>lin(0,1,n).map(t=>[x0+(x1-x0)*t,r0+(r1-r0)*(3*t*t-2*t*t*t)]);
+  const ell=(xc,rc,a,b,t0,t1,n=20)=>lin(t0,t1,n).map(d=>[xc+a*Math.cos(d*Math.PI/180),rc+b*Math.sin(d*Math.PI/180)]);
+  const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function dims(p){
+    const P={...BASE};for(const k in p)if(p[k]!=null)P[k]=p[k];
+    const Lb=45,{rt,Rin,s}=P,xb1=P.intake==="front"?100:P.xi+90,xb2=xb1+LP;
+    const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)};
+    const rs=rt+LIP,Rm=rs+s,re=P.re||Rm;let xj=xb2+65,Ri,Rop,Rh,Lnz;
+    for(let i=0;i<6;i++){Ri=Math.max(boreAt(xb1,xj),boreAt(xb2,xj))+TB;Rop=Ri+WP;Rh=Rop+TO;
+      Lnz=Math.max(65,1.5*Math.abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-re-TE)+12-P.Lm);xj=xb2+Lnz}
+    Object.assign(P,{Lb,xb1,xb2,xj,Ri,Rop,Rh,rs,Rm,re,Lnz,xe:xj+P.Lm});
+    P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);return P;
+  }
+  const interp=(x,A)=>{let i=1;while(i<A.length-1&&A[i][0]<x)i++;const[a,b]=[A[i-1],A[i]];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)};
+  function hull(P,x0,R0){
+    const {xe,Rh,re}=P,xs=Math.max(P.xb2+10,xe-P.kt*(Rh-re-TE));
+    let a=[[x0,R0]];if(R0>Rh+.1)a=smooth(x0,R0,Math.max(P.xb1+40,x0+30),Rh,16);
+    const d=smooth(P.xj-P.Lnz+5,P.Rop,P.xj,P.Rm,30);
+    const tail=smooth(xs,Rh,xe,re+TE,30).map(([x,r])=>{const o=x<d[0][0]?P.Rop:x>P.xj?0:interp(x,d);return[x,Math.max(r,o+1.4)]});
+    tail[29][1]=re+TE;return a.concat(tail);
+  }
+  function build(p){
+    const P=dims(p),S=[],{Lb,Rin,rt,rs,Rm,re,Ri,Rop,Rh,xb1,xb2,xj,xe}=P;
+    const seg=(n,a)=>S.push([n,a]),rev=a=>a.slice().reverse();
+    const rtip=Rin+P.lip,bell=ell(Lb,rtip,Lb,P.lip,180,270,26),bore=lin(Lb,xj,30).map(x=>[x,P.bore(x)]);
+    const nzIn=smooth(xj-P.Lnz+5,Ri,xj,rs),nzOut=smooth(xj-P.Lnz+5,Rop,xj,Rm);
+    const back=()=>{seg("bore",[[xj,rt],[xj,rs]]);seg("inside",rev(nzIn));seg("inside",[nzIn[0],[xb2,Ri]]);
+      seg("jet",[[xb2,Ri],[xb2,Rop]]);seg("inside",[[xb2,Rop],nzOut[0]]);seg("inside",nzOut);
+      if(P.Lm>.5)seg("bore",smooth(xj,Rm,xe,re,24));seg("bore",[[xe,re],[xe,re+TE]])};
+    if(P.intake==="front"){
+      const rin=rtip+4,rout=rin+P.gap,xf=62,rct=rout+5,xn=2+P.an,Rf=Math.max(Rh,rct+6);
+      seg("inside",rev(smooth(12,rin,xf,Ri)).concat(ell(12,rtip,12,4,90,180,12).slice(1)));
+      seg("bore",bell);seg("bore",bore);back();seg("outside",rev(hull(P,xn,Rf)));
+      seg("outside",ell(xn,rct,xn-2,Rf-rct,90,180,26));seg("inside",ell(14,rct,12,5,180,270,12));
+      const o=smooth(14,rout,xf,Rop);seg("inside",o);seg("inside",[[xf,Rop],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);seg("inside",[[xb1,Ri],[xf,Ri]]);
+      P.mouth=[2,(rin+rout)/2];
+    }else{
+      const nose=ell(P.an,rtip,P.an,Rh-rtip,90,180,26),xi=P.xi;
+      if(P.intake==="outside"){
+        const ramp=smooth(xi,Rh,xb1-6,Ri,40),lr=Rh-4.5,k=ramp.findIndex(q=>q[1]<lr-P.gap),xl=ramp[k][0];
+        seg("inside",[[xb1,Ri],ramp[39]]);seg("inside",rev(ramp));if(xi>P.an+1)seg("outside",[[xi,Rh],[P.an,Rh]]);
+        seg("outside",nose);seg("bore",bell);seg("bore",bore);back();seg("outside",rev(hull(P,xl+26,Rh)));
+        seg("outside",ell(xl+26,lr,26,Rh-lr,90,180,14));seg("inside",ell(xl+12,lr,12,lr-Rop,180,270,10));
+        seg("inside",[[xl+12,Rop],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);P.mouth=[xl,(lr+ramp[k][1])/2];
+      }else{
+        const ramp=smooth(xi,P.bore(xi),xb1-6,Rop,40),lr=P.bore(xi)+2.4,k=ramp.findIndex(q=>q[1]>lr+P.gap),xl=ramp[k][0];
+        seg("inside",[[xb1,Ri],[xl+14,Ri]]);seg("inside",ell(xl+14,lr,14,Ri-lr,90,180,10));seg("bore",ell(xl+22,lr,22,lr-P.bore(xl+22),180,270,14));
+        seg("bore",lin(xl+22,xj,26).map(x=>[x,P.bore(x)]));back();seg("outside",rev(hull(P,P.an,Rh)));seg("outside",nose);seg("bore",bell);
+        if(xi>Lb+1)seg("bore",lin(Lb,xi,12).map(x=>[x,P.bore(x)]));
+        seg("inside",ramp);seg("inside",[ramp[39],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);P.mouth=[xl,(lr+ramp[k][1])/2];
+      }
+    }
+    P.loops=[S];return P;
+  }
+  function pod(p){                                       // plain straight-through jet, the rival
+    const rn=p.rn,Rd=50,Ro=60,L=300,S=[],seg=(n,a)=>S.push([n,a]),rev=a=>a.slice().reverse();
+    const tail=smooth(L-3.2*(Ro-rn-TE),Ro,L,rn+TE,30),nz=smooth(L-90,Rd,L,rn);
+    seg("inside",[[100,Rd],[45,Rd]]);seg("inside",ell(45,Rd+5,45,5,270,180,20));seg("outside",ell(60,Rd+5,60,Ro-Rd-5,180,90,16));
+    seg("outside",[[60,Ro],tail[0]]);seg("outside",tail);seg("bore",[[L,rn+TE],[L,rn]]);seg("inside",rev(nz));seg("inside",[nz[0],[100,Rd]]);
+    return {...p,loops:[S],pod:true,xe:L,xj:L,Rh:Ro,Ri:0,Rop:Rd,xb1:100,xb2:140,mouth:[0,0]};
+  }
+  const make=p=>p.kind==="pod"?pod(p):build(p);
+  /* weight ESTIMATE: every wetted face x an average part thickness x plastic density, + six motors. Set so the first design comes to 4.8 kg of parts. */
+  const area=P=>{let A=0;for(const L of P.loops)for(const[n,q]of L)if(n!=="jet"&&n!=="suction")for(let i=1;i<q.length;i++)A+=Math.PI*(q[i][1]+q[i-1][1])*Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);return A*1e-6};
+  let KM=0;const mass=p=>{KM=KM||4.8/area(build({}));return area(make(p))*(p.k||1)**2*KM+.5};
+  /* IDEAL sums (no flow simulation): jet drags bore water along, pressure and momentum balance. fit.py learns what these miss. */
+  function ideal(p,U,Q=Q0){
+    const q=.5*RHO*U*U;
+    if(p.kind==="pod"){const A=Math.PI*(p.rn/1e3)**2,V=Q/A;return{T:RHO*Q*(V-U)-q*Math.PI*.06**2*.12,P:Q*(.5*RHO*V*V*1.06-q*.9+120*(Q/Q0)**2)}}
+    const d=dims(p),sq=r=>Math.PI*(r/1e3)**2,As=sq(d.rt),Am=sq(d.Rm),Ae=sq(d.re),Aj=Am-sq(d.rs),Vj=Q/Aj;
+    const mix=1-Math.exp(-(d.Lm+15)/(5.5*d.s+.45*d.rt)),fr=.02*d.Lm/(2*d.Rm);
+    const res=V2=>{const p2=q-.5*RHO*V2*V2*1.06,Vm=(V2*As+Q)/Am,Mj=RHO*(V2*V2*As+Vj*Vj*Aj)/Am,p3=p2+mix*(Mj-RHO*Vm*Vm)-fr*.5*RHO*Vm*Vm,Ve=Vm*Am/Ae;
+      return{r:p3+.8*.5*RHO*(Vm*Vm-Ve*Ve)*(Ae>Am?1:1.25),p2,Vm,Ve,Mj}};
+    let a=0,b=6;for(let i=0;i<40;i++){const c=(a+b)/2;res(c).r>0?a=c:b=c}
+    const V2=a,o=res(V2),m=RHO*(V2*As+Q),Jex=mix*m*o.Ve+(1-mix)*RHO*(V2*V2*As+Vj*Vj*Aj);
+    return{T:Jex-m*U-q*sq(d.Rh)*.1,P:Q*(.5*RHO*Vj*Vj*1.08+o.p2-q*.85+250*(Q/Q0)**2),V2};
+  }
+  /* jet momentum (N) and jet power (W) at Q0: the units the corrections are learned in */
+  const scale=p=>{const A=p.kind==="pod"?Math.PI*(p.rn/1e3)**2:(d=>Math.PI*(d.Rm**2-d.rs**2)/1e6)(dims(p)),V=Q0/A;return[RHO*Q0*V,RHO*Q0*V*V/2]};
+  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0]};
+  /* prediction at flow Q0: ideal + learned correction, with spread */
+  function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<x.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
+    let mu=G.m,v=1;for(let i=0;i<k.length;i++)mu+=k[i]*G.a[i];for(let i=0;i<k.length;i++){let t=0;for(let j=0;j<k.length;j++)t+=G.Ki[i][j]*k[j];v-=k[i]*t}
+    return[mu,G.sd*Math.sqrt(Math.max(v,0)),Math.max(...k)]}
+  let FIT=null;const setFit=f=>FIT=f;
+  const LO=.1,HI=1.5;
+  function at0(p){                                       // corrections at 0.1 and 1.5 m/s, plus how far 1.0 m/s sits off the straight line between them
+    if(p.kind==="pod"){const o={};for(const k of["T","P"])o[k]=[0,1,2].map(i=>{const T=FIT.pod[k][i],r=FIT.pod.rn;const j=clip(r.findIndex(v=>v>=p.rn),1,r.length-1),t=(p.rn-r[j-1])/(r[j]-r[j-1]);return[T[j-1]+(T[j]-T[j-1])*t,0,1]});return o}
+    const x=feat(p);return{T:FIT.T.map(G=>gp(G,x)),P:FIT.P.map(G=>gp(G,x))};
+  }
+  function q0(p,u,c){                                    // push and water power at Q0 for speed ratio u
+    const I=ideal(p,u),[nT,nP]=scale(p),t=(u-LO)/(HI-LO),b=clip(t*(1-t)/.2296,-.2,1.1),mix=k=>c[k][0][0]+(c[k][1][0]-c[k][0][0])*t+c[k][2][0]*b,sd=k=>Math.hypot(c[k][0][1]*(1-t),c[k][1][1]*t,c[k][2][1]*b);
+    return{T:I.T+nT*mix("T"),P:I.P+nP*mix("P"),sT:nT*sd("T"),sP:nP*sd("P")};
+  }
+  const LOSS=46.7,ETA=.37;                               // ASSUMED: loss inside the six pump passages at Q0 (W), then motor x impeller efficiency
+  /* run a shape at boat speed U on a fixed power. basis "battery" (six 34 mm pumps, assumed efficiency) or "water" (simulated power only) */
+  function run(p,U,W,basis,c=at0(p)){
+    if(p.k){const k=p.k**2,r=run({...p,k:0},U,W/k,basis,c);return{T:r.T*k,sT:r.sT*k,Q:r.Q*k,u:r.u,water:r.water*k}}   // plain jet scaled up: same water speeds, everything else grows with area
+    const need=Q=>{const f=Q/Q0,r=q0(p,U/f,c);return basis==="water"?r.P*f**3:(r.P+LOSS)*f**3/ETA};
+    let a=.004,b=.06;for(let i=0;i<36;i++){const m=(a+b)/2;need(m)<W?a=m:b=m}
+    const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:LOSS);return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
+  }
+  const near=p=>Math.max(at0(p).T[0][2]);
+  return{BASE,Q0,LOSS,ETA,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near};
+})();
+if(typeof module!=="undefined")module.exports=M;

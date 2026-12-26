@@ -1,0 +1,136 @@
+"""Parametric cross-section of the ring-jet (mm). x = flow direction, r = distance from the centre line.
+build(p) returns closed loops. Each loop is a list of segments (name, points, fine). The solid is inside the loop.
+Every shape is one wall section with a channel cut through it: intake -> pump block -> slot."""
+import numpy as np
+BASE=dict(kind="ring",Rin=76.,rt=76.,s=12.,Lm=120.,re=None,kt=3.2,an=58.,intake="front",xi=0.,gap=20.,lip=14.)
+TB,TO,WP,LP=4.15,7.7,37.35,80.          # bore wall, hull shell, pump annulus height, pump block length
+LIP,TE=1.5,1.5
+def smooth(x0,r0,x1,r1,n=24):
+    t=np.linspace(0,1,n);return np.c_[x0+(x1-x0)*t,r0+(r1-r0)*(3*t**2-2*t**3)]
+def ell(xc,rc,a,b,t0,t1,n=20):
+    t=np.radians(np.linspace(t0,t1,n));return np.c_[xc+a*np.cos(t),rc+b*np.sin(t)]
+def dims(p):
+    """all derived sizes, shared by the mesher, the mass sum and the page (keep the JavaScript copy in step)"""
+    q=dict(BASE);q.update({k:v for k,v in p.items() if v is not None});P=q
+    Lb=45.;rt,Rin,s=P['rt'],P['Rin'],P['s']
+    xb1=100. if P['intake']=="front" else P['xi']+90.
+    xb2=xb1+LP
+    # bore narrows smoothly from the front mouth to the slot
+    def bore_at(x,xj):
+        t=np.clip((x-Lb)/max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t**2-2*t**3)
+    rs=rt+LIP;Rm=rs+s;Re=P['re'] if P.get('re') else Rm
+    xj=xb2+65.
+    for _ in range(6):
+        Ri=max(bore_at(xb1,xj),bore_at(xb2,xj))+TB;Rop=Ri+WP;Rh=Rop+TO
+        Lnz=max(65.,1.5*abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-Re-TE)+12-P['Lm']);xj=xb2+Lnz
+    P.update(Lb=Lb,xb1=xb1,xb2=xb2,xj=xj,Ri=Ri,Rop=Rop,Rh=Rh,rs=rs,Rm=Rm,re=Re,Lnz=Lnz,xe=xj+P['Lm'],te=TE)
+    P['flare']=float(np.degrees(np.arctan2(Re-Rm,max(P['Lm'],1))))
+    P['bore']=lambda x:bore_at(x,xj)
+    return P
+def hull(P,x0,R0):
+    """outer surface from (x0,R0) back to the tail edge"""
+    xe,Rh,Re=P['xe'],P['Rh'],P['re'];xs=max(P['xb2']+10,xe-P['kt']*(Rh-Re-TE))
+    a=[[x0,R0]]
+    if R0>Rh+.1:a=smooth(x0,R0,max(P['xb1']+40,x0+30),Rh,16).tolist()
+    tail=smooth(xs,Rh,xe,Re+TE,30)
+    # never cut into the slot duct
+    d=smooth(P['xj']-P['Lnz']+5,P['Rop'],P['xj'],P['Rm'],30);o=np.interp(tail[:,0],d[:,0],d[:,1],left=P['Rop'],right=0)
+    P['clash']=float(np.max(o+1.4-tail[:,1]));tail[:,1]=np.maximum(tail[:,1],o+1.4);tail[-1,1]=Re+TE
+    return np.vstack([a,tail])
+def build(p):
+    P=dims(p);L=[]
+    Lb,Rin,rt,rs,Rm,Re,Ri,Rop,Rh,xb1,xb2,xj,xe=(P[k] for k in"Lb Rin rt rs Rm re Ri Rop Rh xb1 xb2 xj xe".split())
+    rtip=Rin+P['lip'];bell=ell(Lb,rtip,Lb,P['lip'],180,270,26)                     # tip (0,rtip) -> (Lb,Rin)
+    bx=np.linspace(Lb,xj,30);bore=np.c_[bx,[P['bore'](x) for x in bx]]
+    nz_in=np.vstack([smooth(xj-P['Lnz']+5,Ri,xj,rs),]);nz_out=smooth(xj-P['Lnz']+5,Rop,xj,Rm)
+    tailin=smooth(xj,Rm,xe,Re,24) if P['Lm']>.5 else None
+    seg=lambda n,a,f=0:L.append((n,np.asarray(a,float),f))
+    def back():                                                                   # slot, pump outlet, tail: same for every intake
+        seg("bore",[[xj,rt],[xj,rs]],2);seg("inside",nz_in[::-1],1);seg("inside",[nz_in[0],[xb2,Ri]])
+        seg("jet",[[xb2,Ri],[xb2,Rop]]);seg("inside",[[xb2,Rop],nz_out[0]]);seg("inside",nz_out,1)
+        if tailin is not None:seg("bore",tailin,1)
+        seg("bore",[[xe,Re],[xe,Re+TE]],2)
+    if P['intake']=="front":
+        rin=rtip+4.;rout=rin+P['gap'];xf=62.;rct=rout+5
+        xn=2+P['an'];Rf=max(Rh,rct+6)
+        seg("inside",np.vstack([smooth(12.,rin,xf,Ri)[::-1],ell(12.,rtip,12.,4.,90,180,12)[1:]]))
+        seg("bore",bell);seg("bore",bore);back()
+        h=hull(P,xn,Rf);seg("outside",h[::-1])
+        seg("outside",ell(xn,rct,xn-2,Rf-rct,90,180,26));seg("inside",ell(14.,rct,12.,5.,180,270,12))
+        o=smooth(14.,rout,xf,Rop);seg("inside",o);seg("inside",[o[-1],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);seg("inside",[[xb1,Ri],[xf,Ri]])
+        P['mouth']=(1.,(rtip+4+rout)/2)
+    else:
+        nose=ell(P['an'],rtip,P['an'],Rh-rtip,90,180,26);xi=P['xi']
+        if P['intake']=="outside":
+            assert xi>=P['an']-1
+            ramp=smooth(xi,Rh,xb1-6,Ri,40);lipR=Rh-4.5;k=np.argmax(ramp[:,1]<lipR-P['gap']);xl=ramp[k,0]
+            seg("inside",[[xb1,Ri],ramp[-1]]);seg("inside",ramp[::-1])
+            if xi>P['an']+1:seg("outside",[[xi,Rh],[P['an'],Rh]])
+            seg("outside",nose);seg("bore",bell);seg("bore",bore);back()
+            h=hull(P,xl+26,Rh);seg("outside",h[::-1])
+            seg("outside",ell(xl+26,lipR,26,Rh-lipR,90,180,14));seg("inside",ell(xl+12,lipR,12,lipR-Rop,180,270,10))
+            seg("inside",[[xl+12,Rop],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]])
+            P['mouth']=(xl,(lipR+ramp[k,1])/2)
+        else:                                                                     # intake inside the bore, ahead of the slot
+            b0=float(P['bore'](xi));ramp=smooth(xi,b0,xb1-6,Rop,40)
+            bl=lambda x:float(P['bore'](x));lr=b0+2.4;k=np.argmax(ramp[:,1]>lr+P['gap']);xl=ramp[k,0]
+            seg("inside",[[xb1,Ri],[xl+14,Ri]]);seg("inside",ell(xl+14,lr,14,Ri-lr,90,180,10));seg("bore",ell(xl+22,lr,22,lr-bl(xl+22),180,270,14))
+            x2=np.linspace(xl+22,xj,26);seg("bore",np.c_[x2,[bl(x) for x in x2]]);back()
+            h=hull(P,P['an'],Rh);seg("outside",h[::-1]);seg("outside",nose);seg("bore",bell)
+            if xi>Lb+1:
+                x1=np.linspace(Lb,xi,12);seg("bore",np.c_[x1,[bl(x) for x in x1]])
+            seg("inside",ramp);seg("inside",[ramp[-1],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]])
+            P['mouth']=(xl,(lr+ramp[k,1])/2)
+    P['loops']=[L];P['dir']=1;return P
+def pod(p):
+    """the rival: one straight-through round pod with the same pumps and no ring. rn = nozzle radius"""
+    rn=p['rn'];Rd,Ro,Len=p.get('Rd',50.),p.get('Ro',60.),p.get('L',300.);L=[]
+    seg=lambda n,a,f=0:L.append((n,np.asarray(a,float),f))
+    tail=smooth(Len-p.get('kt',3.2)*(Ro-rn-TE),Ro,Len,rn+TE,30)
+    seg("suction",[[100,0],[100,Rd]]);seg("inside",[[100,Rd],[45,Rd]]);seg("inside",ell(45,Rd+5,45,5,270,180,20))
+    seg("outside",ell(60,Rd+5,60,Ro-Rd-5,180,90,16))
+    seg("outside",[[60,Ro],tail[0]]);seg("outside",tail);seg("bore",[[Len,rn+TE],[Len,rn]],2)
+    nz=smooth(Len-90,Rd,Len,rn);seg("inside",nz[::-1],1);seg("inside",[nz[0],[140,Rd]]);seg("jet",[[140,Rd],[140,0]])
+    return dict(p,loops=[L],pod=True,dir=1,xe=Len,xj=Len,Rm=rn,rs=0.,s=rn,Rh=Ro,Ri=0.,Rop=Rd,xb1=100.,xb2=140.,Lm=0.,te=TE,re=rn)
+def make(p):return pod(p) if p.get("kind")=="pod" else SPECIAL[p["kind"]](p) if p.get("kind") in SPECIAL else build(p)
+def twin(p):
+    """two slots in series: a thin ring vane splits the pumped water, half leaves at the first slot, half further back"""
+    s1,s2,dx=p.get('s',6.),p.get('s2',6.),p.get('dx',120.);P=dims(dict(s=s1,Lm=p.get('Lm',240.)));L=[];I=[]
+    rt,rs,Ri,Rop,Rh,xb1,xb2,xj=(P[k] for k in"rt rs Ri Rop Rh xb1 xb2 xj".split());R1=rs+s1;R2=R1+LIP+s2;x2=xj+dx;xe=xj+P['Lm']
+    seg=lambda T,n,a,f=0:T.append((n,np.asarray(a,float),f))
+    rtip=P['Rin']+14;rin=rtip+4;rout=rin+20;xf=62.;rct=rout+5;xn=60.
+    seg(L,"inside",np.vstack([smooth(12.,rin,xf,Ri)[::-1],ell(12.,rtip,12.,4.,90,180,12)[1:]]));seg(L,"bore",ell(45,rtip,45,14,180,270,26));seg(L,"bore",[[45,rt],[xj,rt]]);seg(L,"bore",[[xj,rt],[xj,rs]],2)
+    seg(L,"inside",smooth(xb2+5,Ri,xj,rs)[::-1],1);seg(L,"inside",[[xb2+5,Ri],[xb2,Ri]]);seg(L,"jet",[[xb2,Ri],[xb2,Rop]]);seg(L,"inside",[[xb2,Rop],[xj-30,Rop]])
+    seg(L,"inside",smooth(xj-30,Rop,x2,R2),1);seg(L,"bore",[[x2,R2],[xe,R2]],1);seg(L,"bore",[[xe,R2],[xe,R2+TE]],2)
+    P.update(re=R2);seg(L,"outside",hull(dict(P,xj=x2,Lnz=dx+30,Rm=R2),xn,Rh)[::-1]);seg(L,"outside",ell(xn,rct,xn-2,Rh-rct,90,180,26));seg(L,"inside",ell(14,rct,12,5,180,270,12))
+    seg(L,"inside",smooth(14,rout,xf,Rop));seg(L,"inside",[[xf,Rop],[xb1,Rop]]);seg(L,"suction",[[xb1,Rop],[xb1,Ri]]);seg(L,"inside",[[xb1,Ri],[xf,Ri]])
+    m=R1+11;x0=xj-48
+    seg(I,"inside",smooth(x0+8,m-3,xj,R1),1);seg(I,"bore",[[xj,R1],[x2,R1]],1);seg(I,"bore",[[x2,R1],[x2,R1+LIP]],2);seg(I,"inside",smooth(x0+8,m+3,x2,R1+LIP)[::-1],1);seg(I,"inside",ell(x0+8,m,8,3,90,270,14))
+    P.update(loops=[L,I],dir=1,s=min(s1,s2),Rm=R2,xe=xe);return P
+def recirc(p):
+    """the pump intake sits inside the bore BEHIND the slot, so the pumps draw from the mixed stream"""
+    rt,rs,Rm,Ri,Rop,Rh=76.,77.5,77.5+p.get('s',12.),0,0,0;Ri=Rm+5.5;Rop=Ri+WP;Rh=Rop+TO;xj=130.;xi=p.get('xi',300.);xe=xi+130;L=[]
+    seg=lambda n,a,f=0:L.append((n,np.asarray(a,float),f))
+    seg("inside",[[220,Ri],[xi-20,Ri]]);seg("inside",ell(xi-20,(Ri+Rm)/2,20,2.75,90,-90,20));seg("bore",[[xi-20,Rm],[xj,Rm]]);seg("inside",[[xj,Rm],[108,Rm]],1);seg("inside",ell(108,(Ri+Rm)/2,8,2.75,270,90,16),1)
+    seg("inside",[[108,Ri],[140,Ri]]);seg("jet",[[140,Ri],[140,Rop]]);seg("inside",[[140,Rop],[95,Rop]]);seg("inside",ell(95,(Rop+rs)/2,40,(Rop-rs)/2,90,270,36));seg("inside",[[95,rs],[xj,rs]],1);seg("bore",[[xj,rs],[xj,rt]],2)
+    seg("bore",[[xj,rt],[45,rt]]);seg("bore",ell(45,rt+14,45,14,270,180,26));seg("outside",ell(70,rt+14,70,Rh-rt-14,180,90,26))
+    tail=smooth(xe-150,Rh,xe,Rm+TE,30);seg("outside",[[70,Rh],tail[0]]);seg("outside",tail);seg("bore",[[xe,Rm+TE],[xe,Rm]],2);seg("bore",[[xe,Rm],[xi+45,Rm]])
+    seg("inside",smooth(230,Rop,xi+45,Rm,30)[::-1]);seg("inside",[[230,Rop],[220,Rop]]);seg("suction",[[220,Rop],[220,Ri]])
+    return dict(p,loops=[L],dir=-1,xe=xe,xj=xj,Rm=Rm,re=Rm,rs=rs,rt=rt,s=p.get('s',12.),Rh=Rh,Ri=Ri,Rop=Rop,xb1=140.,xb2=220.,Lm=xe-xj)
+SPECIAL=dict(twin=twin,recirc=recirc)
+def poly(L):
+    a=[]
+    for _,q,_f in L:a+=q[:-1].tolist()
+    return np.array(a)
+def draw(ax,P):
+    for L in P['loops']:
+        a=poly(L);ax.fill(a[:,0],a[:,1],color="#c9d3dc",ec="#333",lw=.7)
+        for n,q,f in L:
+            if n in("jet","suction"):ax.plot(*q.T,color={"jet":"#1c5cab","suction":"#c26a00"}[n],lw=2)
+if __name__=="__main__":
+    import matplotlib;matplotlib.use("Agg");import matplotlib.pyplot as plt
+    T=[dict(),dict(Lm=0),dict(Rin=95,rt=72,s=14,Lm=250,re=98),dict(rt=60,s=6,Lm=300,re=85,kt=5,an=100),dict(intake="outside",xi=70,s=12),dict(intake="bore",xi=50),dict(s=30,Lm=0,kt=6),dict(Rin=100,rt=85,s=25,Lm=80,re=110,an=30),dict(kind="pod",rn=38.),dict(intake="outside",xi=140,s=12,Lm=0)]
+    f,ax=plt.subplots(5,2,figsize=(15,15))
+    for a,t in zip(ax.flat,T):
+        P=make(t);draw(a,P);a.set_aspect("equal");a.set_ylim(0,170);a.set_xlim(-20,680);a.set_title(str(t)+" L%.0f OD%.0f flare%.1f clash%.1f"%(P['xe'],2*P['Rh'],P.get('flare',0),P.get('clash',0)),fontsize=8)
+    plt.tight_layout();plt.savefig("/tmp/shapes.png",dpi=70)

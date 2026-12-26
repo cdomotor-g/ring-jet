@@ -1,0 +1,231 @@
+{
+ "title": "A slimmer ring nearly matches a plain jet, but doesn’t beat it",
+ "intro": "Move the sliders to reshape the motor. Every figure is set against a plain jet using the same power.",
+ "flowh": "What the water does",
+ "trust": [
+  {
+   "h": "From flow simulation",
+   "l": [
+    "Push and water power for 48 shapes, standing still and moving, 124 runs",
+    "The best three and the first design checked again in 3D, with six separate pumps",
+    "Between the runs, the page fills the gaps with a fitted curve. The shaded band on the chart shows how sure it is"
+   ]
+  },
+  {
+   "h": "Assumed",
+   "l": [
+    "Pumps and motors turn 37% of battery power into moving water, and the pump housings then lose some of it",
+    "Weight: surface area times a set wall thickness, plus half a kilo of motors",
+    "The plain jet is one straight tube, always given its best nozzle size. On water power it is scaled up to the ring’s width by calculation"
+   ]
+  },
+  {
+   "h": "Not tested",
+   "l": [
+    "Nothing has been built or put in water",
+    "Spinning blades, intake grilles, the mount and the boat’s own drag are left out",
+    "Slits narrower than 6 mm, and more than six pumps"
+   ]
+  }
+ ],
+ "pics": [
+  {
+   "t": "First design",
+   "c": "The slit jet hugs the tail and drags some water through the middle.",
+   "f": "first.jpg"
+  },
+  {
+   "t": "Best while moving",
+   "c": "Smaller and narrower, with a short tail. A faster jet and far less drag.",
+   "f": "best_speed.jpg"
+  },
+  {
+   "t": "Plain jet",
+   "c": "The one to beat. One tube, one nozzle, half the weight.",
+   "f": "plain.jpg"
+  },
+  {
+   "t": "Long flared tail",
+   "c": "Looks right, works badly. Water stalls in the middle and turns back on itself.",
+   "f": "mix.jpg"
+  },
+  {
+   "t": "Inlet behind the slit",
+   "c": "The pumps swallow their own jet. Water goes round in a circle and pushes nothing.",
+   "f": "recirc.jpg"
+  },
+  {
+   "t": "Inlet in the side wall",
+   "c": "Works, but the turn into the pumps costs power.",
+   "f": "out70.jpg"
+  },
+  {
+   "t": "Two slits in a row",
+   "c": "No better than one, and heavier.",
+   "f": "twin.jpg"
+  }
+ ],
+ "presets": [
+  {
+   "t": "First design",
+   "p": {}
+  },
+  {
+   "t": "Best moving",
+   "p": {
+    "Rin": 60,
+    "rt": 60,
+    "s": 10.4,
+    "Lm": 42,
+    "an": 40,
+    "kt": 5.5,
+    "gap": 18.5
+   }
+  },
+  {
+   "t": "Best standing still",
+   "p": {
+    "Rin": 75,
+    "rt": 60,
+    "s": 11.6,
+    "Lm": 33,
+    "an": 40,
+    "kt": 3.2,
+    "gap": 29
+   }
+  },
+  {
+   "t": "Best for its weight",
+   "p": {
+    "Rin": 60,
+    "rt": 60,
+    "s": 11.8,
+    "Lm": 11,
+    "an": 40,
+    "kt": 3.1,
+    "gap": 27
+   }
+  },
+  {
+   "t": "Long flared tail",
+   "p": {
+    "Lm": 400,
+    "re": 112
+   }
+  },
+  {
+   "t": "Wide slit",
+   "p": {
+    "Rin": 94,
+    "rt": 74,
+    "s": 22,
+    "Lm": 50,
+    "re": 98,
+    "kt": 4,
+    "an": 96,
+    "gap": 33
+   }
+  },
+  {
+   "t": "Inlet in the wall",
+   "p": {
+    "intake": "outside",
+    "xi": 70
+   }
+  },
+  {
+   "t": "Inlet inside the tube",
+   "p": {
+    "intake": "bore",
+    "xi": 60
+   }
+  }
+ ],
+ "lim": {
+  "Rin": [
+   60,
+   98
+  ],
+  "rt": [
+   50,
+   96
+  ],
+  "s": [
+   6,
+   30
+  ],
+  "Lm": [
+   0,
+   400
+  ],
+  "fl": [
+   -2,
+   4
+  ],
+  "an": [
+   40,
+   115
+  ],
+  "kt": [
+   2.6,
+   6
+  ],
+  "gap": [
+   18,
+   34
+  ]
+ },
+ "names": {
+  "base": "First design",
+  "s6": "Thin slit, 6 mm",
+  "s20": "Slit 20 mm",
+  "s30": "Slit 30 mm",
+  "L0": "No tail",
+  "L60": "Short tail",
+  "L300": "Long tail",
+  "in96": "Wide front",
+  "th60": "Narrow throat",
+  "vent": "Throat, then opens",
+  "flare": "Flared tail",
+  "kt6": "Gentle outside taper",
+  "an110": "Long nose",
+  "gap34": "Big inlet opening",
+  "out70": "Inlet in wall, forward",
+  "out200": "Inlet in wall, back",
+  "bore60": "Inlet inside tube",
+  "t20": "No tail, 20 mm slit",
+  "t30": "No tail, 30 mm slit",
+  "t30f": "No tail, 30 mm, smooth outside",
+  "mix": "Long flared tail",
+  "s20L": "20 mm slit, long flare",
+  "combo1": "Mixed ideas 1",
+  "combo2": "Mixed ideas 2",
+  "small": "Small tube",
+  "big": "Big tube",
+  "pod30": "Plain jet, 60 mm",
+  "pod38": "Plain jet, 77 mm",
+  "pod45": "Plain jet, 90 mm",
+  "pod50": "Plain jet, 100 mm",
+  "twin": "Two slits",
+  "recirc": "Inlet behind the slit",
+  "new1": "Refined 1",
+  "new2": "Refined 2",
+  "new3": "Refined 3",
+  "new4": "Refined 4, large",
+  "new5": "Refined 5",
+  "wide1": "Wide slit, wide tube",
+  "wide2": "Wide slit, no tail",
+  "best_still": "Best standing still",
+  "best_speed": "Best moving",
+  "best_light": "Best for its weight",
+  "rnd0": "Random mix 1",
+  "rnd1": "Random mix 2",
+  "rnd2": "Random mix 3",
+  "rnd3": "Random mix 4",
+  "rnd4": "Random mix 5",
+  "rnd5": "Random mix 6"
+ },
+ "r3d": [],
+ "d3h": "",
+ "d3p": ""
+}
