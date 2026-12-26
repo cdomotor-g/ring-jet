@@ -1,0 +1,296 @@
+{
+ "title": "Build it",
+ "about": "Make the parts and put them together",
+ "show": "build",
+ "format": "4.159",
+ "buy": [
+  {
+   "name": "DN150 PVC drain (DWV) pipe, SN4",
+   "parts": [
+    "inner_pipe.part"
+   ],
+   "note": "One piece {inner_pipe.x1 - inner_pipe.x0 as length} long. Sold by the metre at hardware stores.",
+   "count": 1
+  },
+  {
+   "name": "DN225 PVC drain (DWV) pipe, SN8",
+   "parts": [
+    "outer_pipe.part"
+   ],
+   "note": "One piece about 200 mm long. Ask for an offcut. SN4 pipe has a thinner wall, so measure its bore before you print the pump ring.",
+   "count": 1
+  },
+  {
+   "name": "{material} filament",
+   "parts": [
+    "nozzle.part",
+    "pump_ring.part",
+    "intake_ring.part",
+    "pylon.part",
+    "motor_cage.part",
+    "impeller.part",
+    "stator.part",
+    "wire_channel.part"
+   ],
+   "note": "About {parts.mass as mass}, for: {parts}"
+  },
+  {
+   "name": "Motor controllers (ESC), 30 A or more, 6 cell",
+   "note": "One for each motor. They stay dry, above the water.",
+   "count": 6
+  },
+  {
+   "name": "M3 brass heat-set inserts",
+   "note": "Two for each motor cage and one for each impeller. Check that they suit a 4 mm hole.",
+   "count": 18
+  },
+  {
+   "name": "M3 × 5 mm stainless grub screws",
+   "note": "One for each impeller, onto the flat on the motor shaft. Trim or swap the length so it sits below the surface.",
+   "count": 6
+  },
+  {
+   "name": "M3 \u00d7 10 mm stainless screws",
+   "note": "Cages to the pump ring, and motors to the cages. Check the screw length your motor allows.",
+   "count": 36
+  },
+  {
+   "name": "M6 brass heat-set inserts",
+   "note": "For the pylon. Check that they suit an 8 mm hole.",
+   "count": 4
+  },
+  {
+   "name": "M6 \u00d7 30 mm stainless cap screws and washers",
+   "note": "Pylon to the pump ring, through the pipe.",
+   "count": 4
+  },
+  {
+   "name": "4 g \u00d7 10 mm stainless self-tapping screws",
+   "note": "Hold the intake ring and the nozzle, so both can come off again.",
+   "count": 8
+  },
+  {
+   "name": "Neutral-cure marine silicone, one tube"
+  },
+  {
+   "name": "Waterproof grease and adhesive heat-shrink"
+  }
+ ],
+ "tools": [
+  "Fine handsaw",
+  "Coarse file and 120 grit paper",
+  "Drill with 3, 6.5 and 20 mm bits",
+  "Soldering iron",
+  "2.5 mm and 5 mm hex keys"
+ ],
+ "inputs": [],
+ "before": [
+  {
+   "title": "Prove one pump before buying six",
+   "note": "Buy one motor and one controller.\nPrint one impeller, one set of vanes, one cage and a short test tube with the same bore.\nRun it in a bucket and weigh its push first."
+  },
+  {
+   "title": "Measure your pipe",
+   "note": "Pipe varies by a millimetre or so.\nMeasure the outside of the small pipe and the inside of the big one, then adjust the pump ring if they differ from the model."
+  }
+ ],
+ "making": [
+  {
+   "parts": [
+    "inner_pipe.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "steps": [
+    {
+     "title": "Cut the small pipe to length",
+     "note": "Wrap a sheet of paper round the pipe to mark a square line.\nTurn the pipe as you saw.",
+     "do": {
+      "tool": "handsaw",
+      "on": "ends"
+     }
+    },
+    {
+     "title": "File a long taper on one end",
+     "note": "Taper the last 30 mm of the outside down to a lip about 1.5 mm thick.\nThen smooth it. This lip is one side of the ring jet, so take care here.",
+     "do": {
+      "tool": "file",
+      "on": "tube_wall.side(outline.edge[2])"
+     }
+    }
+   ],
+   "blank": [
+    "160.3 mm",
+    "300 mm",
+    "bar"
+   ]
+  },
+  {
+   "parts": [
+    "outer_pipe.part"
+   ],
+   "inputs": [
+    "method = Saw"
+   ],
+   "steps": [
+    {
+     "title": "Cut the big pipe to length",
+     "note": "Same paper trick.\nFile the ends square and take off the burrs.",
+     "do": {
+      "tool": "handsaw",
+      "on": "ends"
+     }
+    },
+    {
+     "title": "Drill the pylon holes and wire slot",
+     "note": "Use the printed pylon as the drilling guide.\nDrill the four 6.5 mm holes, then two 20 mm holes and file between them for the wires.",
+     "do": [
+      {
+       "tool": "drill",
+       "on": "bolt_holes"
+      },
+      {
+       "tool": "round_file",
+       "on": "wire_slot"
+      }
+     ]
+    }
+   ],
+   "blank": [
+    "250.4 mm",
+    "300 mm",
+    "bar"
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "title": "Melt in the threaded inserts",
+   "note": "Two for each pump in the front face, four in the top for the pylon, and one in the cone of each impeller.\nSink them flush.",
+   "moves": [
+    {
+     "on": "ring",
+     "up": "-x"
+    }
+   ]
+  },
+  {
+   "title": "Press in the straightening vanes",
+   "note": "They go into the step in each bore, flat end toward you, round nose away.\nA dab of silicone holds them.",
+   "moves": [
+    {
+     "add": "stator",
+     "on": "ring",
+     "from": "-x",
+     "by": "press"
+    }
+   ]
+  },
+  {
+   "title": "Screw each motor to its cage",
+   "note": "Wires come out beside the plate.\nFile a small flat on the shaft. Slide the impeller on, cone end toward the motor, with a drop of retaining glue.\nLeave a 1.5 mm gap to the motor, then tighten the M3 grub screw onto the flat.",
+   "moves": [
+    {
+     "add": "motor",
+     "on": "cage",
+     "from": "+x",
+     "by": "screw",
+     "with": "hex_key"
+    },
+    {
+     "add": "impeller",
+     "on": "motor",
+     "from": "+x",
+     "by": "press",
+     "with": "hand"
+    }
+   ]
+  },
+  {
+   "title": "Fit the motors into the ring",
+   "note": "Each impeller must spin freely with a paper-thin gap all round.\nIf one rubs, loosen the cage, centre it, and tighten.",
+   "moves": [
+    {
+     "add": "cage",
+     "on": "ring",
+     "from": "-x",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Slide the ring onto the small pipe",
+   "note": "Run a bead of silicone round the pipe first. This joint keeps pumped water from leaking back.",
+   "moves": [
+    {
+     "add": "inner",
+     "on": "ring",
+     "from": "-x"
+    }
+   ]
+  },
+  {
+   "title": "Fit the wire channel",
+   "note": "Lay each motor's three wires in the channel, round to the top.",
+   "moves": [
+    {
+     "add": "channel",
+     "on": "ring",
+     "from": "-x"
+    }
+   ]
+  },
+  {
+   "title": "Slide on the big pipe",
+   "note": "Silicone round the ring first.\nFeed the wires out through the slot at the top as it goes on.",
+   "moves": [
+    {
+     "add": "outer",
+     "on": "ring",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "Bolt on the pylon",
+   "note": "Wires go up the middle.\nFour M6 screws with washers, snug, not tight.",
+   "moves": [
+    {
+     "add": "pylon",
+     "on": "outer",
+     "from": "+z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Fit the intake ring",
+   "note": "Thin silicone, then four small screws through the big pipe.\nKeep the screws out of the wire channel.",
+   "moves": [
+    {
+     "add": "intake",
+     "on": "outer",
+     "from": "-x"
+    }
+   ]
+  },
+  {
+   "title": "Fit the nozzle and check the slit",
+   "note": "The slit should be about 12 mm all the way round.\nCheck it with a 12 mm drill shank, then add four small screws.",
+   "moves": [
+    {
+     "add": "nozzle",
+     "on": "outer",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "Wire it, then test it in a tub",
+   "note": "Fuse at the battery, kill switch in reach, controllers in a dry box.\nKeep hands, hair and loose clothing away from both ends whenever the battery is connected.\nHave someone qualified check the wiring before it goes on a boat."
+  }
+ ]
+}

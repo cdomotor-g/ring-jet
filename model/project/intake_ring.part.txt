@@ -1,0 +1,29 @@
+partdown 3
+part "Intake ring" {
+  material "PETG"
+  color "#27566b"
+  made by print(walls: 4, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  param fins: count = 48 in 24..60 "Screen fins"
+  param fin_t = 2 mm in 1.6..3 mm "Fin thickness"
+
+  // Rounded inner lip: water turns over it into the middle, and over its other side into the ring intake.
+  sketch lip_side on xz {
+    lip_shape = path([45 mm, 76 mm], spline([[33.81 mm, 76.44 mm], [25.84 mm, 77.33 mm], [16.32 mm, 79.21 mm], [10.33 mm, 81.08 mm], [4.28 mm, 84.04 mm], [1.41 mm, 86.52 mm], [0.00 mm, 90.00 mm]]), spline([[1.08 mm, 91.66 mm], [4.14 mm, 93.02 mm], [8.62 mm, 93.84 mm], [14.17 mm, 93.92 mm], [20.70 mm, 92.89 mm], [29.39 mm, 90.14 mm], [35.91 mm, 87.53 mm], [42.43 mm, 84.85 mm], [48.96 mm, 82.49 mm], [52.96 mm, 81.35 mm]]), line([52.96 mm, 80.3 mm]), line([45 mm, 80.3 mm]))
+  }
+  inner_lip = revolve(lip_side, axis: x)
+
+  // Rounded cowl. Its back edge slides inside the outer pipe.
+  sketch cowl_side on xz {
+    cowl_shape = path([14 mm, 114.00 mm], spline([[9.02 mm, 114.45 mm], [4.93 mm, 115.73 mm], [3.08 mm, 116.92 mm], [2.00 mm, 119.00 mm]]), spline([[3.82 mm, 120.54 mm], [7.52 mm, 121.64 mm], [15.31 mm, 122.95 mm], [23.03 mm, 123.78 mm], [35.30 mm, 124.61 mm], [45.58 mm, 125.01 mm], [60.00 mm, 125.20 mm]]), line([62.0 mm, 125.2 mm]), line([62.0 mm, 117.4 mm]), line([75 mm, 117.4 mm]), line([75 mm, 114.8 mm]), line([62.0 mm, 114.6 mm]), line([14 mm, 114.00 mm]))
+  }
+  cowl = revolve(cowl_side, axis: x)
+
+  // Fins join the two rings and keep weed and fingers out of the pump intake.
+  sketch fin_side on xz { fin_shape = polygon([[4 mm, 91.5 mm], [9 mm, 116.5 mm], [34 mm, 115.5 mm], [34 mm, 89.5 mm]]) }
+  fin = extrude(fin_side, fin_t, both: true)
+  more_fins = spin(fin, count: fins, about: x)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [75 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

@@ -1,0 +1,53 @@
+partdown 3
+part "Pump ring" {
+  material "PETG"
+  color "#3f8f8a"
+  made by print(walls: 4, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param cells: count = 6 in 3..8 "Pumps"
+  param pump_r = 98.9 mm in 95..102 mm "Pump circle radius"
+  param bore_d = 34 mm in 30..35 mm "Pump bore"
+  param front = 100 mm in 90..120 mm "Front face"
+  param back = 185 mm in 170..200 mm "Back face"
+  param out_w = 56 mm in 36..80 mm "Width of each oval outlet"
+
+  // Solid ring that fills the gap between the two pipes. It splits the intake side from the pressure side.
+  sketch side on xz { shape = rect(back - front, 37 mm, center: [(front + back) / 2, 98.85 mm]) }
+  body = revolve(side, axis: x)
+
+  // A water channel for each pump: a wide oval mouth, a round bore for the impeller, then a widening outlet that turns speed into pressure.
+  let ang = 360 deg / cells / 2
+  let mid = [-pump_r * sin(ang), pump_r * cos(ang)]
+  sketch m0 on yz(front - 0.5 mm) { o = move(turn(slot(from: [-12 mm, 0], to: [12 mm, 0], width: 34.6 mm), ang), by: mid) }
+  sketch m1 on yz(front + 9 mm) { o = move(turn(slot(from: [-0.5 mm, 0], to: [0.5 mm, 0], width: bore_d), ang), by: mid) }
+  mouth = cut(loft: [m0, m1])
+  sketch b on yz(front + 40 mm) { o = circle(d: bore_d, center: mid) }
+  bore = cut(b, depth: 32 mm)
+  sketch d0 on yz(front + 39 mm) { o = move(turn(slot(from: [-0.5 mm, 0], to: [0.5 mm, 0], width: bore_d), ang), by: mid) }
+  sketch d1 on yz(back + 0.5 mm) { o = move(turn(slot(from: [-(out_w - 35 mm) / 2, 0], to: [(out_w - 35 mm) / 2, 0], width: 35 mm), ang), by: mid) }
+  outlet = cut(loft: [d0, d1])
+
+  // A step that the straightening vanes push into, from the front.
+  sketch s on yz(front + 39 mm) { o = circle(d: bore_d + 1.75 mm, center: mid) }
+  vane_seat = cut(s, depth: 15.2 mm)
+
+  // Two M3 inserts for each motor cage.
+  sketch t on yz(front) { o = move(turn(circle(d: 4 mm, center: [38 mm, 0]) + circle(d: 4 mm, center: [-38 mm, 0]), ang), by: mid) }
+  cage_inserts = cut(t, depth: 8 mm, both: true)
+  other_mouths = spin(mouth, count: cells, about: x)
+  other_bores = spin(bore, count: cells, about: x)
+  other_outlets = spin(outlet, count: cells, about: x)
+  other_seats = spin(vane_seat, count: cells, about: x)
+  other_inserts = spin(cage_inserts, count: cells, about: x)
+
+  // Inserts for the four pylon bolts, at the top between two pumps.
+  sketch p on xy(130 mm) { o = repeat(circle(d: 8 mm), at: [[115 mm, -34 mm], [115 mm, 34 mm], [170 mm, -34 mm], [170 mm, 34 mm]]) }
+  bolt_inserts = cut(p, depth: 26 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  let side_way = [0, cos(ang), sin(ang)]
+  frame at_motor = spin(place(origin: [front - 41 mm, mid[0], mid[1]], z: [1, 0, 0], x: side_way), count: cells, about: x)
+  frame at_impeller = spin(place(origin: [front + 7.5 mm, mid[0], mid[1]], z: [1, 0, 0], x: side_way), count: cells, about: x)
+  frame at_stator = spin(place(origin: [front + 24 mm, mid[0], mid[1]], z: [1, 0, 0], x: side_way), count: cells, about: x)
+  frame print_bed = place(origin: [185 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

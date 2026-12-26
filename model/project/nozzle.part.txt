@@ -1,0 +1,15 @@
+partdown 3
+part "Ring nozzle and tail" {
+  material "PETG"
+  color "#27566b"
+  made by print(walls: 4, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+
+  // Squeezes the pumped water into the thin ring slot, then holds the mixing tube where it drags the middle water along.
+  sketch side on xz {
+    shape = path([185.00 mm, 114.60 mm], spline([[192.83 mm, 114.60 mm], [198.04 mm, 114.11 mm], [205.87 mm, 109.69 mm], [211.09 mm, 106.22 mm], [218.91 mm, 100.78 mm], [224.13 mm, 97.31 mm], [231.96 mm, 92.89 mm], [237.17 mm, 90.80 mm], [245.00 mm, 89.50 mm]]), line([365.00 mm, 89.50 mm]), line([365.00 mm, 91.10 mm]), spline([[353.68 mm, 92.02 mm], [346.13 mm, 93.70 mm], [334.81 mm, 97.37 mm], [323.49 mm, 102.03 mm], [315.94 mm, 105.46 mm], [304.62 mm, 110.74 mm], [297.07 mm, 114.17 mm], [285.75 mm, 118.83 mm], [274.43 mm, 122.50 mm], [266.88 mm, 124.18 mm], [255.56 mm, 125.20 mm]]), line([255.56 mm, 117.4 mm]), line([185.00 mm, 117.4 mm]))
+  }
+  body = revolve(side, axis: x)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [185.00 mm, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+}

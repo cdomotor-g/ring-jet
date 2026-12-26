@@ -1,0 +1,41 @@
+partdown 3
+part "Impeller" {
+  material "PETG"
+  color "#e07a2f"
+  made by print(walls: 4, infill: 100, layer: 0.12 mm)
+  or made by print(process: "SLA"), material "Tough resin" (density: 1200 kg/m3)
+
+  param tip_d = 33.2 mm in 30..36 mm "Blade tip diameter"
+  param hub_d = 13 mm in 10..18 mm "Hub diameter"
+  param long = 15 mm in 10..20 mm "Length"
+  param lead_in = 46 mm in 30..80 mm "Pitch at the front edge"
+  param lead_out = 70 mm in 40..100 mm "Pitch at the back edge"
+  param shaft_d = 3.1 mm in 2..5 mm "Shaft hole"
+  param sweep = 5 mm in 0..6 mm "How far the front corner is swept back, so weed slides off"
+  // The pitch grows along the blade: gentle where water enters, steeper where it leaves, which is what builds the pressure.
+  let third = (long - 1 mm) / 3
+  let ti = 1 / lead_in
+  let step = (1 / lead_out - 1 / lead_in) / 3
+  let t1 = 360 deg * third * (ti + step / 2)
+  let t2 = t1 + 360 deg * third * (ti + step * 1.5)
+  let t3 = t2 + 360 deg * third * (ti + step * 2.5)
+
+  param nose = 11 mm in 4..11 mm "Length of the cone in front, which fills the gap behind the motor"
+  // The hub pushes water toward +x. The cone in front of it guides the water in behind the motor.
+  sketch hub_side on xz { half = path([-nose, 0], line([-nose, 12.5 mm]), line([0.5 mm, hub_d / 2]), line([long, hub_d / 2]), line([long, 0])) }
+  hub = revolve(hub_side, axis: x)
+
+  // Three screw-shaped blades, thick at the root.
+  sketch b0 on yz(0.5 mm) { blade = polygon([[-2.1 mm, hub_d / 2 - 2 mm], [2.1 mm, hub_d / 2 - 2 mm], [1.3 mm, tip_d / 2 - sweep], [-1.3 mm, tip_d / 2 - sweep]]) }
+  sketch b1 on yz(0.5 mm + (long - 1 mm) / 3) { blade = turn(polygon([[-2.1 mm, hub_d / 2 - 2 mm], [2.1 mm, hub_d / 2 - 2 mm], [1.3 mm, tip_d / 2], [-1.3 mm, tip_d / 2]]), t1) }
+  sketch b2 on yz(0.5 mm + (long - 1 mm) * 2 / 3) { blade = turn(polygon([[-2.1 mm, hub_d / 2 - 2 mm], [2.1 mm, hub_d / 2 - 2 mm], [1.3 mm, tip_d / 2], [-1.3 mm, tip_d / 2]]), t2) }
+  sketch b3 on yz(long - 0.5 mm) { blade = turn(polygon([[-2.1 mm, hub_d / 2 - 2 mm], [2.1 mm, hub_d / 2 - 2 mm], [1.3 mm, tip_d / 2], [-1.3 mm, tip_d / 2]]), t3) }
+  blade = loft([b0, b1, b2, b3])
+  blades = spin(blade, count: 3, about: x)
+  shaft_hole = hole(hub.left, at: [0, 0], d: shaft_d, depth: long + nose)
+  // An M3 insert and grub screw in the cone lock it to a flat on the motor shaft.
+  sketch grub_plan on xy(14 mm) { grub = circle(d: 4 mm, center: [-6.5 mm, 0]) }
+  grub_hole = cut(grub_plan, depth: 13 mm)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(origin: [-nose, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+}

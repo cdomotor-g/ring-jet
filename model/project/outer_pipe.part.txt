@@ -1,0 +1,24 @@
+partdown 3
+part "Outer pipe" {
+  material "uPVC" (density: 1420 kg/m3, modulus: 3000 MPa, yield: 45 MPa)
+  color "#dfe4e8"
+  made by saw then drill
+  designation "DN225 DWV pipe SN8, 194 mm long"
+
+  param x0 = 62 mm in 50..80 mm "Front end"
+  param x1 = 255.56 mm in 180..300 mm "Back end"
+  param in_r = 117.6 mm in 110..120 mm "Inside radius"
+  param out_r = 125.2 mm in 120..130 mm "Outside radius"
+
+  sketch wall on xz { outline = polygon([[x0, in_r], [x1, in_r], [x1, out_r], [x0, out_r]]) }
+  tube_wall = revolve(wall, axis: x)
+
+  // The motor wires leave through this slot, up into the pylon.
+  sketch wire_plan on xy(130 mm) { wire_way = slot(from: [88 mm, -8 mm], to: [88 mm, 8 mm], width: 20 mm) }
+  wire_slot = cut(wire_plan, depth: 40 mm)
+
+  // Four bolts carry the push from the pump ring into the pylon foot.
+  sketch bolt_plan on xy(130 mm) { bolts = repeat(circle(d: 6.5 mm), at: [[115 mm, -34 mm], [115 mm, 34 mm], [170 mm, -34 mm], [170 mm, 34 mm]]) }
+  bolt_holes = cut(bolt_plan, depth: 40 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

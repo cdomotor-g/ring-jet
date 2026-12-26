@@ -1,0 +1,27 @@
+partdown 3
+part "Straightening vanes" {
+  material "PETG"
+  color "#3f8f8a"
+  made by print(walls: 4, infill: 60)
+
+  param ring_d = 35.6 mm in 34..38 mm "Outside diameter"
+  param bore_d = 34 mm in 30..36 mm "Bore"
+  param hub_d = 13 mm in 10..18 mm "Hub diameter"
+  param long = 15 mm in 10..20 mm "Length"
+
+  sketch ring_plan on yz { ring_shape = circle(d: ring_d) - circle(d: bore_d) }
+  shroud = extrude(ring_plan, long)
+  sketch hub_side on xz { half = path([0, 0], line([0, hub_d / 2]), line([long, hub_d / 2]), spline([[long + 9 mm, hub_d / 2 - 2.6 mm], [long + 14 mm, 0]]), line([0, 0])) }
+  hub = revolve(hub_side, axis: x)
+
+  // Five curved vanes take the spin out of the water, so its energy becomes pressure.
+  let foil = [[-0.8 mm, hub_d / 2 - 2 mm], [0.8 mm, hub_d / 2 - 2 mm], [0.8 mm, bore_d / 2 + 0.4 mm], [-0.8 mm, bore_d / 2 + 0.4 mm]]
+  sketch v0 on yz { vane = polygon(foil) }
+  sketch v1 on yz(long / 3) { vane = turn(polygon(foil), -11 deg) }
+  sketch v2 on yz(long * 2 / 3) { vane = turn(polygon(foil), -17 deg) }
+  sketch v3 on yz(long) { vane = turn(polygon(foil), -19 deg) }
+  vane = loft([v0, v1, v2, v3])
+  vanes = spin(vane, count: 5, about: x)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+}

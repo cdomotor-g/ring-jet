@@ -1,0 +1,33 @@
+partdown 3
+part "Pylon" {
+  material "PETG"
+  color "#27566b"
+  made by print(walls: 6, infill: 30)
+
+  param rise = 120 mm in 60..200 mm "Height above the motor"
+  param chord = 176 mm in 150..220 mm "Length of the streamlined shape"
+  param thick = 54 mm in 50..64 mm "Width"
+  param pipe_d = 43.2 mm in 42..50 mm "Hole for the DN40 pipe"
+
+  // Streamlined around the DN40 pipe, since a bare round pipe would waste a good part of the push.
+  sketch foil_plan on xy(122 mm) {
+    foil = path([28 mm, 0], spline([[32 mm, -thick * 0.23], [48 mm, -thick * 0.4], [82 mm, -thick / 2], [120 mm, -thick * 0.41], [165 mm, -thick * 0.2], [28 mm + chord, -1 mm]]), line([28 mm + chord, 1 mm]), spline([[165 mm, thick * 0.2], [120 mm, thick * 0.41], [82 mm, thick / 2], [48 mm, thick * 0.4], [32 mm, thick * 0.23], [28 mm, 0]]))
+  }
+  fairing = extrude(foil_plan, rise)
+
+  // Curved foot, bolted through the pipe into the pump ring.
+  sketch foot_side on yz(64 mm) {
+    foot = path([-50 mm, 114.8 mm], arc([50 mm, 114.8 mm], center: [0, 0], way: cw), line([48 mm, 126 mm]), arc([-48 mm, 126 mm], center: [0, 0], way: ccw))
+  }
+  foot = extrude(foot_side, 126 mm)
+  sketch below on xz { round_pipe = rect(400 mm, 125.2 mm, center: [100 mm, 62.6 mm]) }
+  saddle = cut(below, axis: x)
+  pipe_hole = hole(fairing.top, at: [88 mm, 0], d: pipe_d, depth: rise - 35 mm)
+  sketch wire_plan on xy(170 mm) { way = slot(from: [88 mm, -8 mm], to: [88 mm, 8 mm], width: 20 mm) }
+  wire_way = cut(wire_plan, depth: 60 mm)
+  sketch bolt_plan on xy(170 mm) { bolts = repeat(circle(d: 6.5 mm), at: [[115 mm, -34 mm], [115 mm, 34 mm], [170 mm, -34 mm], [170 mm, 34 mm]]) }
+  bolt_holes = cut(bolt_plan, depth: 60 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, 0, 242 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame socket = axis(pipe_hole, at: fairing.top)
+}

@@ -1,0 +1,27 @@
+partdown 3
+part "Motor cage" {
+  material "PETG"
+  color "#e07a2f"
+  made by print(walls: 4, infill: 60)
+
+  param plate_t = 4 mm in 3..6 mm "Plate thickness"
+  param reach = 41 mm in 35..50 mm "Plate back face to pump ring"
+  param leg_t = 4 mm in 3..6 mm "Leg thickness"
+
+  // x = 0 is the face the motor sits on. The two legs stand clear of the spinning case and screw to the pump ring.
+  sketch plate_plan on yz { plate_shape = circle(d: 29 mm) + rect(48 mm, 14 mm, corner: 2 mm) }
+  plate = extrude(plate_plan, plate_t, down: true)
+  sketch leg_side on xy(-7 mm) {
+    leg = polygon([[-plate_t, 20 mm], [0, 24 mm], [reach - 5 mm, 32 mm], [reach - 5 mm, 43 mm], [reach, 43 mm], [reach, 31 mm], [reach - 5 mm, 28 mm], [1 mm, 20 mm]])
+  }
+  leg = extrude(leg_side, 14 mm)
+  other_leg = mirror(leg, across: xz)
+  sketch screw_plan on yz(reach) { screws = circle(d: 3.4 mm, center: [38 mm, 0]) + circle(d: 3.4 mm, center: [-38 mm, 0]) }
+  screw_holes = cut(screw_plan, depth: 8 mm)
+
+  // Slotted screw holes suit the 16 mm and 19 mm patterns on 28 mm motors.
+  sketch motor_holes on yz(1 mm) { slots = spin(slot(from: [7.6 mm, 0], to: [9.8 mm, 0], width: 3.3 mm), count: 4) + circle(d: 8 mm) }
+  motor_screws = cut(motor_holes, depth: 8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(origin: [-4 mm, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])
+}

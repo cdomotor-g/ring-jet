@@ -1,0 +1,18 @@
+partdown 3
+part "Inner pipe" {
+  material "uPVC" (density: 1420 kg/m3, modulus: 3000 MPa, yield: 45 MPa)
+  color "#e9ecee"
+  made by saw then turn
+  or made by saw then grind as "Saw and file"
+  designation "DN150 DWV pipe SN4, 200 mm long"
+
+  param x0 = 45 mm in 30..60 mm "Front end"
+  param x1 = 245 mm in 180..300 mm "Slot end"
+  param bore_r = 76 mm in 70..80 mm "Bore radius"
+  param out_r = 80.15 mm in 75..85 mm "Outside radius"
+
+  // Standard pipe. The last 30 mm of its outside tapers to a thin lip, so the ring jet joins the flow through the middle cleanly.
+  sketch wall on xz { outline = polygon([[x0, bore_r], [x1, bore_r], [x1, bore_r + 1.5 mm], [x1 - 30 mm, out_r], [x0, out_r]]) }
+  tube_wall = revolve(wall, axis: x)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

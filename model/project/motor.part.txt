@@ -1,0 +1,21 @@
+partdown 3
+part "Waterproof brushless motor" {
+  mass 74 g
+  color "#c9a227"
+  bought
+  designation "2838, 350 KV, 3 to 6 cell, waterproof"
+
+  // rough: sizes from sellers' listings (28 mm wide, 48.5 mm long with shaft). Check yours before printing the cage.
+  sketch base_plan on yz { base_shape = circle(d: 24 mm) }
+  base = extrude(base_plan, 5 mm)
+  sketch bell_plan on yz(6 mm) { bell_shape = circle(d: 28 mm) }
+  bell = extrude(bell_plan, 30 mm)
+  sketch core_plan on yz(4 mm) { core_shape = circle(d: 18 mm) }
+  core = extrude(core_plan, 4 mm)
+  sketch shaft_plan on yz(30 mm) { shaft_shape = circle(d: 3 mm) }
+  shaft = extrude(shaft_plan, 18.5 mm)
+  bell_edges = chamfer(edges(bell.end, bell.sides), 2 mm)
+  sketch vents_plan on yz(36 mm) { vents = spin(slot(from: [6 mm, 0], to: [9.5 mm, 0], width: 3 mm), count: 6) }
+  vents = cut(vents_plan, depth: 3 mm)
+  frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

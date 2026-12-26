@@ -1,0 +1,35 @@
+partdown 3
+assembly "Ring-jet boat motor" {
+  use inner = part("inner_pipe.part")
+  use outer = part("outer_pipe.part")
+  use intake = part("intake_ring.part")
+  use nozzle = part("nozzle.part")
+  use ring = part("pump_ring.part")
+  use channel = part("wire_channel.part")
+  use pylon = part("pylon.part")
+  use cage = part("motor_cage.part", copies: 6)
+  use motor = part("motor.part", copies: 6)
+  use impeller = part("impeller.part", copies: 6)
+  use stator = part("stator.part", copies: 6)
+
+  joint j_inner = fixed(world, inner.seat, same_way: true)
+  joint j_outer = fixed(inner.seat, outer.seat, same_way: true)
+  joint j_in = fixed(inner.seat, intake.seat, same_way: true)
+  joint j_nz = fixed(inner.seat, nozzle.seat, same_way: true)
+  joint j_ring = fixed(inner.seat, ring.seat, same_way: true)
+  joint j_channel = fixed(inner.seat, channel.seat, same_way: true)
+  joint j_pylon = fixed(inner.seat, pylon.seat, same_way: true)
+
+  // Six pumps in a circle, with a gap at the top for the wires.
+  joint j_cage = fixed(ring.at_motor, cage.seat, same_way: true)
+  joint j_motor = fixed(ring.at_motor, motor.seat, same_way: true)
+  // The page turns the first impeller, and the other five follow it.
+  joint j_imp = revolute(ring.at_impeller[0], impeller[0].seat, same_way: true)
+  joint j_imp1 = revolute(ring.at_impeller[1], impeller[1].seat, follows: j_imp, ratio: 1, same_way: true)
+  joint j_imp2 = revolute(ring.at_impeller[2], impeller[2].seat, follows: j_imp, ratio: 1, same_way: true)
+  joint j_imp3 = revolute(ring.at_impeller[3], impeller[3].seat, follows: j_imp, ratio: 1, same_way: true)
+  joint j_imp4 = revolute(ring.at_impeller[4], impeller[4].seat, follows: j_imp, ratio: 1, same_way: true)
+  joint j_imp5 = revolute(ring.at_impeller[5], impeller[5].seat, follows: j_imp, ratio: 1, same_way: true)
+  joint j_stator = fixed(ring.at_stator, stator.seat, same_way: true)
+  fit shafts = pressed(motor, impeller, by: 0.1 mm)
+}

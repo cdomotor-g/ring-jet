@@ -1,0 +1,23 @@
+partdown 3
+part "Wire channel" {
+  material "PETG"
+  color "#b0563b"
+  made by print(walls: 3, infill: 40)
+
+  param front = 76 mm in 70..85 mm "Front edge"
+  param wide = 18.5 mm in 12..20 mm "Width"
+  param in_r = 113.4 mm in 112..115 mm "Inside radius"
+
+  // A shallow trough against the outer pipe. Each motor's three wires run round it to the pylon at the top, clear of the pumped water.
+  sketch side on xz {
+    trough = polygon([[front, in_r], [front + wide, in_r], [front + wide, 117.3 mm], [front + wide - 1.2 mm, 117.3 mm], [front + wide - 1.2 mm, in_r + 1.2 mm], [front + 1.2 mm, in_r + 1.2 mm], [front + 1.2 mm, 117.3 mm], [front, 117.3 mm]])
+  }
+  trough = revolve(side, axis: x)
+
+  // One slot beside each motor lets its wires in.
+  sketch entry on yz(front + wide / 2) { way = rect(9 mm, 8 mm, center: [0, 114 mm]) }
+  wire_entry = cut(entry, depth: 7 mm, both: true)
+  more_entries = spin(wire_entry, count: 6, about: x)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [94.5 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}
