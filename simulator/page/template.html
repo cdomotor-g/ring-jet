@@ -69,8 +69,10 @@ progress{width:100%;height:10px;accent-color:var(--you);display:block;margin-top
 .files{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:12px 0}.files a{display:block;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:11px 14px;text-decoration:none;line-height:1.3}.files b{display:block}.files small{color:var(--dim)}
 .flow figure button{padding:0;border:0;background:none;width:100%;display:block;border-radius:8px}
 dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh;max-width:none;max-height:none}dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto}dialog img{width:100%;height:100%;object-fit:contain}dialog p{padding:10px 16px;margin:0 auto}dialog .acts{padding:6px 16px 16px;justify-content:center;margin:0}dialog button{background:#17313d;color:#fff;border-color:transparent;min-width:88px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:9px;border:1.5px solid var(--line);color:var(--ink);font-size:15px;text-decoration:none}.btn.go{color:#1d0d02}a{color:light-dark(#0b5f96,#7cc4ff)}
+.how{margin:0 0 6px;padding-left:22px}.how li{margin-bottom:3px}.real{list-style:none;margin:14px 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.real li{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.real li p{margin:0}.real img{display:block;width:100%;height:auto;border-radius:8px;background:#071a2b}.real .wait{border-color:var(--jet)}.real .bad{border-color:var(--bad)}.real .acts{margin:0}#rerr:empty{display:none}
 </style></head><body>
-<header class="wrap top"><h1>/*TITLE*/</h1><p>/*INTRO*/</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
+<header class="wrap top"><h1>/*TITLE*/</h1><p>/*INTRO*/</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-real">Real runs</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
 <div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
@@ -96,7 +98,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 <div class="ctl"><label for="mot"><span>Motor and controller</span><output id="o_mot"></output></label><input type="range" id="mot" min="50" max="90" step="1"></div></div></fieldset>
 <fieldset><legend>Boat and battery</legend><div id="g4"></div>
 <h3>Compare on the same</h3><div class="seg" id="basis"></div><p class="dim"><small id="bnote"></small></p></fieldset>
-<div class="acts"><button id="save2">Save this shape</button><button id="copy">Copy these settings</button></div><p id="copied" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p>
+<div class="acts"><a class="btn go" id="rgo2" target="_blank" rel="noopener">Run this shape for real</a><button id="save2">Save this shape</button><button id="copy">Copy these settings</button></div><p id="copied" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p>
 </section>
 <section aria-label="Comparison">
 <div class="chart"><h2 id="h1c"></h2><div class="key" data-key></div><svg id="spd" role="img" aria-label="Push against boat speed"></svg><div class="tip"></div></div>
@@ -105,8 +107,12 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 </section></main>
 <section class="band" id="s-comp"><div class="wrap"><h2>Your shapes side by side</h2><div class="seg" id="met" style="max-width:420px"></div><p class="dim" id="cmpn"></p><div class="bars" id="cmp" style="max-width:720px"></div>
 <div class="acts" style="margin:18px 0 12px"><button id="save" class="go">Save the shape on the sliders</button></div><p id="smsg" role="status"></p><p class="dim" id="none">Nothing saved yet. Saved shapes stay in this browser.</p><ul class="saved" id="saved"></ul></div></section>
-<section class="wrap" id="s-pics" style="padding-block:36px"><div><h2>/*FLOWH*/</h2><p class="dim">Real flow runs, cut down the middle. Brighter water is faster, orange blocks are the pumps. Swipe across, tap one to see it bigger.</p><div class="flow" id="flow" tabindex="0"></div></div></section>
-<section class="band" id="s-files"><div class="wrap"><h2>Files to download</h2><p class="dim">These are the motor as drawn: the first design’s body with the new pump mouths and blades. They don’t follow the sliders.</p>
+<section class="wrap" id="s-real" style="padding-block:36px"><h2>Real flow runs</h2><p>The sliders guess the push from runs already done. This runs your own shape through the full flow simulation, for free, on GitHub’s computers.</p>
+<ol class="how"><li>Tap the button. GitHub opens with your shape filled in.</li><li>Sign in if it asks, then press the green button.</li><li>Come back here. The push and the flow picture show up when it’s done.</li></ol>
+<div class="acts"><a class="btn go" id="rgo" target="_blank" rel="noopener">Run this shape for real</a><button id="rlook">Check for results</button></div><p id="rerr" role="status"></p><p class="dim" id="rnone">No runs asked for yet.</p><ul class="real" id="real"></ul>
+<p class="dim"><small>Only the project’s owner can start one. The request and its result are public on GitHub. These runs are still simulations, and they don’t change what the sliders say.</small></p></section>
+<section class="band" id="s-pics"><div class="wrap"><h2>/*FLOWH*/</h2><p class="dim">Real flow runs, cut down the middle. Brighter water is faster, orange blocks are the pumps. Swipe across, tap one to see it bigger.</p><div class="flow" id="flow" tabindex="0"></div></div></section>
+<section id="s-files" style="padding-block:36px 0"><div class="wrap"><h2>Files to download</h2><p class="dim">These are the motor as drawn: the first design’s body with the new pump mouths and blades. They don’t follow the sliders.</p>
 <h3>Print the motor</h3><div class="files">/*PLATES*/</div>
 <h3>Everything else</h3><div class="files">/*FILES*/</div>
 <h3>The shape on the sliders</h3><p class="dim">A solid look-alike to print small or show someone. It has no pumps or passages, so it isn’t a working part.</p><button id="stl">Download my shape (STL)</button></div></section>

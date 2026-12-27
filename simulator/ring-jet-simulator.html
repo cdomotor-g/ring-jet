@@ -69,8 +69,10 @@ progress{width:100%;height:10px;accent-color:var(--you);display:block;margin-top
 .files{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:12px 0}.files a{display:block;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:11px 14px;text-decoration:none;line-height:1.3}.files b{display:block}.files small{color:var(--dim)}
 .flow figure button{padding:0;border:0;background:none;width:100%;display:block;border-radius:8px}
 dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh;max-width:none;max-height:none}dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto}dialog img{width:100%;height:100%;object-fit:contain}dialog p{padding:10px 16px;margin:0 auto}dialog .acts{padding:6px 16px 16px;justify-content:center;margin:0}dialog button{background:#17313d;color:#fff;border-color:transparent;min-width:88px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:9px;border:1.5px solid var(--line);color:var(--ink);font-size:15px;text-decoration:none}.btn.go{color:#1d0d02}a{color:light-dark(#0b5f96,#7cc4ff)}
+.how{margin:0 0 6px;padding-left:22px}.how li{margin-bottom:3px}.real{list-style:none;margin:14px 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.real li{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.real li p{margin:0}.real img{display:block;width:100%;height:auto;border-radius:8px;background:#071a2b}.real .wait{border-color:var(--jet)}.real .bad{border-color:var(--bad)}.real .acts{margin:0}#rerr:empty{display:none}
 </style></head><body>
-<header class="wrap top"><h1>Ring-jet simulator</h1><p>Reshape the motor and see what it does to the push. Every figure is set against a plain jet on the same power, and so far the plain jet leads.</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
+<header class="wrap top"><h1>Ring-jet simulator</h1><p>Reshape the motor and see what it does to the push. Every figure is set against a plain jet on the same power, and so far the plain jet leads.</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-real">Real runs</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
 <div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
@@ -96,7 +98,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 <div class="ctl"><label for="mot"><span>Motor and controller</span><output id="o_mot"></output></label><input type="range" id="mot" min="50" max="90" step="1"></div></div></fieldset>
 <fieldset><legend>Boat and battery</legend><div id="g4"></div>
 <h3>Compare on the same</h3><div class="seg" id="basis"></div><p class="dim"><small id="bnote"></small></p></fieldset>
-<div class="acts"><button id="save2">Save this shape</button><button id="copy">Copy these settings</button></div><p id="copied" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p>
+<div class="acts"><a class="btn go" id="rgo2" target="_blank" rel="noopener">Run this shape for real</a><button id="save2">Save this shape</button><button id="copy">Copy these settings</button></div><p id="copied" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p>
 </section>
 <section aria-label="Comparison">
 <div class="chart"><h2 id="h1c"></h2><div class="key" data-key></div><svg id="spd" role="img" aria-label="Push against boat speed"></svg><div class="tip"></div></div>
@@ -105,8 +107,12 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 </section></main>
 <section class="band" id="s-comp"><div class="wrap"><h2>Your shapes side by side</h2><div class="seg" id="met" style="max-width:420px"></div><p class="dim" id="cmpn"></p><div class="bars" id="cmp" style="max-width:720px"></div>
 <div class="acts" style="margin:18px 0 12px"><button id="save" class="go">Save the shape on the sliders</button></div><p id="smsg" role="status"></p><p class="dim" id="none">Nothing saved yet. Saved shapes stay in this browser.</p><ul class="saved" id="saved"></ul></div></section>
-<section class="wrap" id="s-pics" style="padding-block:36px"><div><h2>Every flow picture</h2><p class="dim">Real flow runs, cut down the middle. Brighter water is faster, orange blocks are the pumps. Swipe across, tap one to see it bigger.</p><div class="flow" id="flow" tabindex="0"></div></div></section>
-<section class="band" id="s-files"><div class="wrap"><h2>Files to download</h2><p class="dim">These are the motor as drawn: the first design’s body with the new pump mouths and blades. They don’t follow the sliders.</p>
+<section class="wrap" id="s-real" style="padding-block:36px"><h2>Real flow runs</h2><p>The sliders guess the push from runs already done. This runs your own shape through the full flow simulation, for free, on GitHub’s computers.</p>
+<ol class="how"><li>Tap the button. GitHub opens with your shape filled in.</li><li>Sign in if it asks, then press the green button.</li><li>Come back here. The push and the flow picture show up when it’s done.</li></ol>
+<div class="acts"><a class="btn go" id="rgo" target="_blank" rel="noopener">Run this shape for real</a><button id="rlook">Check for results</button></div><p id="rerr" role="status"></p><p class="dim" id="rnone">No runs asked for yet.</p><ul class="real" id="real"></ul>
+<p class="dim"><small>Only the project’s owner can start one. The request and its result are public on GitHub. These runs are still simulations, and they don’t change what the sliders say.</small></p></section>
+<section class="band" id="s-pics"><div class="wrap"><h2>Every flow picture</h2><p class="dim">Real flow runs, cut down the middle. Brighter water is faster, orange blocks are the pumps. Swipe across, tap one to see it bigger.</p><div class="flow" id="flow" tabindex="0"></div></div></section>
+<section id="s-files" style="padding-block:36px 0"><div class="wrap"><h2>Files to download</h2><p class="dim">These are the motor as drawn: the first design’s body with the new pump mouths and blades. They don’t follow the sliders.</p>
 <h3>Print the motor</h3><div class="files"><a href="../print-files/ring_jet_all_parts-plate-1.3mf" download><b>Intake ring</b><small>3MF, 2.6 MB</small></a><a href="../print-files/ring_jet_all_parts-plate-2.3mf" download><b>Ring nozzle and tail</b><small>3MF, 3.6 MB</small></a><a href="../print-files/ring_jet_all_parts-plate-3.3mf" download><b>Pump ring</b><small>3MF, 3.7 MB</small></a><a href="../print-files/ring_jet_all_parts-plate-4.3mf" download><b>Wire channel</b><small>3MF, 47 KB</small></a><a href="../print-files/ring_jet_all_parts-plate-5.3mf" download><b>Impellers, vanes, mount and two motor cages</b><small>3MF, 2.1 MB</small></a><a href="../print-files/ring_jet_all_parts-plate-6.3mf" download><b>The other four motor cages</b><small>3MF, 65 KB</small></a></div>
 <h3>Everything else</h3><div class="files"><a href="../print-files/ring_jet_motor.step" download><b>Whole motor, for CAD</b><small>STEP, 6.1 MB</small></a><a href="../ring-jet-design-sheets.pdf"><b>Design sheets</b><small>PDF, 2.0 MB</small></a><a href="../ring-jet-parts-list.xlsx" download><b>Parts list with prices</b><small>Excel, 15 KB</small></a><a href="../simulator/results/table.csv" download><b>Every flow run in a table</b><small>CSV, 13 KB</small></a><a href="https://github.com/cdomotor-g/ring-jet/tree/main/print-files/stl"><b>Single parts</b><small>STL files, on GitHub</small></a><a href="https://github.com/cdomotor-g/ring-jet/tree/main/print-files/stl_thirds_for_small_beds"><b>Rings in thirds</b><small>For smaller printers, on GitHub</small></a><a href="https://github.com/cdomotor-g/ring-jet/tree/main/test-rig"><b>One-pump test pieces</b><small>These still have the old pump mouth. On GitHub</small></a></div>
 <h3>The shape on the sliders</h3><p class="dim">A solid look-alike to print small or show someone. It has no pumps or passages, so it isn’t a working part.</p><button id="stl">Download my shape (STL)</button></div></section>
@@ -535,14 +541,14 @@ let busy=0;function draw(){busy=0;usePump(S.pm);
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
   $("n1").textContent=fmt(a.T)+" N";$("c1").textContent=vs(a.T,b.T);$("l2").textContent=`Push at ${fmt(S.U*3.6,1)} km/h`;$("n2").textContent=fmt(a1.T)+" N";$("c2").textContent=vs(a1.T,b1.T);$("n3").textContent=fmt(a.T/m,1)+" N";$("c3").textContent=vs(a.T/m,b.T/mj);
-  const w=warn(p,c);$("flag").hidden=!w;$("flagt").textContent=w;
+  const rr=realOf(p),rv=rr&&[real2(rr,0),real2(rr,S.U)],w=rv&&rv[0]!=null&&rv[1]!=null?`This shape has its own real run: ${fmt(rv[0])} N standing still, ${fmt(rv[1])} N at ${fmt(S.U*3.6,1)} km/h. The big figures are the sliders’ guess.`:warn(p,c);$("flag").hidden=!w;$("flagt").textContent=w;
   const you=speeds(p,c),jet=speeds(J,j),fd=speeds(first,f);$("h1c").textContent=`Push as the boat speeds up, on ${S.W} W`;
   line("spd",[{n:"Your shape",c:"--you",d:you},{n:"Plain jet",c:"--jet",d:jet},{n:"First design",c:"--first",d:fd}],"boat speed, m/s",[0,.5,1,1.5],"newtons",S.U);
   const wt=S.basis==="water",ws=Array.from({length:12},(_,i)=>50+i*(wt?25:50)),pw=(q,k)=>ws.map(v=>[v,M.run(q,S.U,v,S.basis,k).T]);$("pwn").textContent=`At ${fmt(S.U*3.6,1)} km/h. A dashed line marks your power setting.`;
   line("pow",[{n:"Your shape",c:"--you",d:pw(p,c)},{n:"Plain jet",c:"--jet",d:pw(J,j)},{n:"First design",c:"--first",d:pw(first,f)}],(wt?"water":"battery")+" power, W",wt?[50,100,150,200,250,300]:[100,200,300,400,500,600],"newtons",S.W);
   const K=[["Your shape","--you",a.T/m,m],["Plain jet","--jet",b.T/mj,mj],["First design","--first",M.run(first,0,S.W,S.basis,f).T/M.mass(first),M.mass(first)]],mx=Math.max(...K.map(q=>q[2]));
   $("kg").innerHTML=K.map(q=>`<div class="r"><span>${q[0]}<br><small class="dim">${fmt(q[3],1)} kg</small></span><span class="t"><i style="width:${Math.max(1,q[2]/mx*100)}%;background:var(${q[1]})"></i></span><span class="v">${fmt(q[2],1)} N/kg</span></div>`).join("");
-  compare(p,c,J,j);
+  compare(p,c,J,j);reals();
   if($("runs").open)table();
   try{localStorage.ringjet=JSON.stringify(S)}catch(e){}
 }
@@ -664,6 +670,58 @@ $("flow").innerHTML=PICS.map((q,i)=>`<figure><button data-i="${i}" aria-label="O
 {const mx=Math.max(...R3.map(q=>q.v));let h="",g="";for(const q of R3){if(q.g!==g){g=q.g;h+=`<h3 style="margin-top:14px">${esc(g)}</h3>`}h+=`<div class="r"><span>${esc(q.n)}</span><span class="t"><i style="width:${q.v/mx*100}%;background:var(${q.c})"></i></span><span class="v">${fmt(q.v)} N</span></div>`}$("r3").innerHTML=h;$("d3").hidden=!R3.length}
 try{take(JSON.parse(localStorage.ringjet||"null"))}catch(e){}
 const fromLink=()=>{if(location.hash.length>9){try{take(JSON.parse(decodeURIComponent(location.hash.slice(1))));history.replaceState(null,"",location.pathname+location.search)}catch(e){}go()}};fromLink();addEventListener("hashchange",fromLink);
+/* ---- real flow runs, asked for from here ----
+   The button opens a filled-in request on GitHub. Once the owner sends it, a workflow runs the shape and writes the numbers and the picture on that request.
+   This page only reads them back, so it holds no password or key. Only the owner's requests and GitHub's own answers count. */
+const REPO="cdomotor-g/ring-jet",OWNER="cdomotor-g",API="https://api.github.com/repos/"+REPO,KEYS=["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","ja"],USUAL="5 to 15 minutes";
+const full=p=>{const d=M.dims(p),o={};for(const k of KEYS)o[k]=+(+(k==="re"?d.re:d[k]||0)).toFixed(2);for(const k of KEYS)o[k]=Math.min(Math.max(o[k],NUM[k][0]),NUM[k][1]);o.intake=p.intake||"front";return o};
+const lines=p=>{const o=full(p);return[...KEYS,"intake"].map(k=>`${k} = ${o[k]}`).join("\n")};
+const unlines=t=>{const o={};for(const l of String(t||"").slice(0,4000).split(/\r?\n/)){let m=/^\s*([A-Za-z]{1,3})\s*=\s*(-?\d{1,3}(?:\.\d{1,2})?)\s*$/.exec(l);if(m&&KEYS.includes(m[1]))o[m[1]]=+m[2];m=/^\s*intake\s*=\s*(front|outside|bore)\s*$/.exec(l);if(m)o.intake=m[1]}return KEYS.every(k=>ok(k,o[k]))&&o.intake?tidy(o):null};
+let lastR="",REAL=[],asked=null,rerr="",rbusy=0,DONE={};
+try{const o=JSON.parse(localStorage.ringjetReal||"{}");asked=o.asked&&typeof o.asked.k==="string"?o.asked:null;for(const[n,v]of Object.entries(o.done||{})){const c=clean(v);if(c)DONE[+n]=c}}catch(e){}
+const keepReal=()=>{const d=Object.entries(DONE).sort((a,b)=>b[0]-a[0]);for(let n=Math.min(d.length,12);n>=0;n-=3)try{localStorage.ringjetReal=JSON.stringify({asked,done:Object.fromEntries(d.slice(0,n))});return}catch(e){}};
+/* an answer only counts if it is all plain numbers and a plain picture */
+function clean(r){
+  if(r&&["shape","mesh","run"].includes(r.error))return{error:r.error};
+  if(!r||r.v!==1||!r.p||!Array.isArray(r.r)||r.r.length!==3||!r.r.every(q=>Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&Math.abs(q[1])<1e4&&q[2]>0))return null;
+  const o={};for(const k of KEYS){if(!ok(k,r.p[k]))return null;o[k]=r.p[k]}o.intake=r.p.intake;
+  return{v:1,p:tidy(o),r:r.r.map(q=>q.map(Number)),minutes:Number.isFinite(r.minutes)?r.minutes:0,pic:typeof r.pic==="string"&&/^[A-Za-z0-9+/=]{100,60000}$/.test(r.pic)?r.pic:""};
+}
+const REQ=p=>{const d=M.dims(p);return`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Flow run: ${Math.round(2*d.rt)} mm bore, ${+fmt(d.s,1)} mm slit`)}&body=${encodeURIComponent(`Press the green button under this box to start the run. There is nothing to fill in.\n\n${lines(p)}\n`)}`};
+const get=async u=>{const r=await fetch(API+u,{headers:{Accept:"application/vnd.github+json"},cache:"no-cache"});if(!r.ok)throw r.status;return r.json()};
+async function look(){
+  if(rbusy)return;rbusy=1;
+  try{
+    const L=await get(`/issues?creator=${OWNER}&state=all&per_page=30`);rerr="";
+    REAL=L.filter(q=>!q.pull_request&&q.user&&q.user.login===OWNER&&/^Flow run:/.test(q.title)&&Number.isInteger(q.number)).slice(0,12).map(q=>({n:q.number,open:q.state==="open",t:Date.parse(q.created_at),p:unlines(q.body),k:(unlines(q.body)&&lines(unlines(q.body)))||"",c:q.comments}));
+    if(asked&&REAL.some(q=>q.k===asked.k&&q.t>asked.t-12e4))asked=null;
+    for(const q of REAL)if(!DONE[q.n]&&q.c)for(const m of await get(`/issues/${q.n}/comments?per_page=50`)){const x=m.user&&m.user.login==="github-actions[bot]"&&/<!-- ring-jet-result (\{.*\}) -->/.exec(m.body||"");if(x){try{const c=clean(JSON.parse(x[1]));if(c)DONE[q.n]=c}catch(e){}}}
+    keepReal();
+  }catch(e){rerr=e===403||e===429?"GitHub only answers so many times an hour. Try again in a few minutes.":"Couldn’t reach GitHub just now, so new results may be missing."}
+  rbusy=0;reals();go();
+}
+const mins=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"just now":m<60?`${m} minute${m>1?"s":""} ago`:m<2880?`${Math.round(m/60)} hour${m>=90?"s":""} ago`:`${Math.round(m/1440)} days ago`};
+const about=p=>{const d=M.dims(p);return`${Math.round(2*d.rt)} mm bore, ${+fmt(d.s,1)} mm slit, ${Math.round(d.Lm)} mm tail${d.ja?`, jet ${Math.abs(Math.round(d.ja))}° ${d.ja>0?"in":"out"}`:""}`};
+const realOf=p=>{const k=lines(p),n=Object.keys(DONE).filter(n=>DONE[n].r&&lines(DONE[n].p)===k).sort((a,b)=>b-a)[0];return n?DONE[n]:null};
+const real2=(d,U)=>own({p:d.p,r:d.r},U);
+function reals(){
+  const all=[...REAL,...Object.keys(DONE).filter(n=>!REAL.some(q=>q.n===+n)).map(n=>({n:+n,p:DONE[n].p}))].sort((a,b)=>b.n-a.n),gh=n=>`<a href="https://github.com/${REPO}/issues/${n}" target="_blank" rel="noopener">Open it on GitHub</a>`;
+  let h=asked?`<li class="wait"><b>Waiting for you on GitHub</b><p>${esc(about(asked.p))}. Nothing runs until you press the green button there.</p><p class="dim"><small>If GitHub opens with an empty form, hold your finger on the orange button here and pick the option that opens it in a browser tab.</small></p><span class="acts"><a class="btn" href="${esc(REQ(asked.p))}" target="_blank" rel="noopener">Back to GitHub</a><button data-a="drop">Never mind</button></span></li>`:"";
+  for(const q of all){const d=DONE[q.n],p=d&&d.p||q.p,old=q.t&&Date.now()-q.t>54e5;
+    if(d&&d.r){const f=(U)=>{const v=real2(d,U),e=M.run(d.p,U,S.W,S.basis).T;return`<td>${v==null?"never settled":`<b>${fmt(v)} N</b>`}</td><td>${fmt(e)} N</td>`};
+      h+=`<li>${d.pic?`<img alt="Flow picture of this run, standing still" src="data:image/jpeg;base64,${d.pic}">`:""}<b>${esc(about(d.p))}</b><table><tr><th></th><th>Real run</th><th>Sliders say</th></tr><tr><td>Still</td>${f(0)}</tr><tr><td>${fmt(S.U*3.6,1)} km/h</td>${f(S.U)}</tr></table><span class="acts"><button data-a="load" data-n="${q.n}">Put it on the sliders</button></span><small class="dim">Took ${Math.max(1,Math.round(d.minutes))} minutes. ${gh(q.n)}</small></li>`}
+    else if(d)h+=`<li class="bad"><b>This run didn’t work</b><p>${p?esc(about(p))+". ":""}${{shape:"The request had no shape in it, or a number was past the end of its slider.",mesh:"This shape couldn’t be drawn cleanly enough to run. Move a slider a little and try again.",run:"The flow run stopped before it finished. Try it once more."}[d.error]}</p><small>${gh(q.n)}</small></li>`;
+    else if(q.open&&!old)h+=`<li class="wait"><b>Running on GitHub</b><p>${p?esc(about(p))+". ":""}Asked for ${mins(q.t)}. It usually takes ${USUAL}.</p><progress></progress><small>${gh(q.n)}</small></li>`;
+    else h+=`<li class="bad"><b>No answer came back</b><p>${p?esc(about(p))+". ":""}${q.open?"It has been waiting too long, so something stopped it.":"This request was closed without a result."}</p><small>${gh(q.n)}</small></li>`}
+  if(h!==lastR)$("real").innerHTML=lastR=h;$("rnone").hidden=!!h;$("rerr").textContent=rerr;const u=REQ(S.p);$("rgo").href=$("rgo2").href=u;
+}
+for(const id of["rgo","rgo2"])$(id).addEventListener("click",()=>{asked={k:lines(S.p),t:Date.now(),p:full(S.p)};keepReal();setTimeout(reals,300)});
+$("real").onclick=e=>{const{a,n}=e.target.dataset;if(a==="drop"){asked=null;keepReal();reals()}if(a==="load"&&DONE[n]){S.p={...DONE[n].p};go();toTop()}};
+$("rlook").onclick=async()=>{$("rlook").textContent="Checking";await look();$("rlook").textContent="Check for results"};
+const waiting=()=>!!asked||REAL.some(q=>q.open&&!DONE[q.n]&&Date.now()-q.t<54e5);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&waiting())look()});setInterval(()=>{if(!document.hidden&&waiting())look()},12e4);
+
+reals();look();
 const ro=new ResizeObserver(go);ro.observe($("spd"));go();
 
 }</script></body></html>

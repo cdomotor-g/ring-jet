@@ -90,14 +90,14 @@ let busy=0;function draw(){busy=0;usePump(S.pm);
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
   $("n1").textContent=fmt(a.T)+" N";$("c1").textContent=vs(a.T,b.T);$("l2").textContent=`Push at ${fmt(S.U*3.6,1)} km/h`;$("n2").textContent=fmt(a1.T)+" N";$("c2").textContent=vs(a1.T,b1.T);$("n3").textContent=fmt(a.T/m,1)+" N";$("c3").textContent=vs(a.T/m,b.T/mj);
-  const w=warn(p,c);$("flag").hidden=!w;$("flagt").textContent=w;
+  const rr=realOf(p),rv=rr&&[real2(rr,0),real2(rr,S.U)],w=rv&&rv[0]!=null&&rv[1]!=null?`This shape has its own real run: ${fmt(rv[0])} N standing still, ${fmt(rv[1])} N at ${fmt(S.U*3.6,1)} km/h. The big figures are the sliders’ guess.`:warn(p,c);$("flag").hidden=!w;$("flagt").textContent=w;
   const you=speeds(p,c),jet=speeds(J,j),fd=speeds(first,f);$("h1c").textContent=`Push as the boat speeds up, on ${S.W} W`;
   line("spd",[{n:"Your shape",c:"--you",d:you},{n:"Plain jet",c:"--jet",d:jet},{n:"First design",c:"--first",d:fd}],"boat speed, m/s",[0,.5,1,1.5],"newtons",S.U);
   const wt=S.basis==="water",ws=Array.from({length:12},(_,i)=>50+i*(wt?25:50)),pw=(q,k)=>ws.map(v=>[v,M.run(q,S.U,v,S.basis,k).T]);$("pwn").textContent=`At ${fmt(S.U*3.6,1)} km/h. A dashed line marks your power setting.`;
   line("pow",[{n:"Your shape",c:"--you",d:pw(p,c)},{n:"Plain jet",c:"--jet",d:pw(J,j)},{n:"First design",c:"--first",d:pw(first,f)}],(wt?"water":"battery")+" power, W",wt?[50,100,150,200,250,300]:[100,200,300,400,500,600],"newtons",S.W);
   const K=[["Your shape","--you",a.T/m,m],["Plain jet","--jet",b.T/mj,mj],["First design","--first",M.run(first,0,S.W,S.basis,f).T/M.mass(first),M.mass(first)]],mx=Math.max(...K.map(q=>q[2]));
   $("kg").innerHTML=K.map(q=>`<div class="r"><span>${q[0]}<br><small class="dim">${fmt(q[3],1)} kg</small></span><span class="t"><i style="width:${Math.max(1,q[2]/mx*100)}%;background:var(${q[1]})"></i></span><span class="v">${fmt(q[2],1)} N/kg</span></div>`).join("");
-  compare(p,c,J,j);
+  compare(p,c,J,j);reals();
   if($("runs").open)table();
   try{localStorage.ringjet=JSON.stringify(S)}catch(e){}
 }
@@ -219,4 +219,6 @@ $("flow").innerHTML=PICS.map((q,i)=>`<figure><button data-i="${i}" aria-label="O
 {const mx=Math.max(...R3.map(q=>q.v));let h="",g="";for(const q of R3){if(q.g!==g){g=q.g;h+=`<h3 style="margin-top:14px">${esc(g)}</h3>`}h+=`<div class="r"><span>${esc(q.n)}</span><span class="t"><i style="width:${q.v/mx*100}%;background:var(${q.c})"></i></span><span class="v">${fmt(q.v)} N</span></div>`}$("r3").innerHTML=h;$("d3").hidden=!R3.length}
 try{take(JSON.parse(localStorage.ringjet||"null"))}catch(e){}
 const fromLink=()=>{if(location.hash.length>9){try{take(JSON.parse(decodeURIComponent(location.hash.slice(1))));history.replaceState(null,"",location.pathname+location.search)}catch(e){}go()}};fromLink();addEventListener("hashchange",fromLink);
+/*REAL*/
+reals();look();
 const ro=new ResizeObserver(go);ro.observe($("spd"));go();

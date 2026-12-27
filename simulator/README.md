@@ -11,6 +11,15 @@ Live at https://cdomotor-g.github.io/ring-jet/
 - **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures, `pumps/` the pump runs.
 - **`IDEAS.md`** the shapes that were thought up before any run, and why.
 
+## Real runs from the page
+
+The button **Run this shape for real** opens a filled-in request (an issue) on GitHub. When the owner of this repository sends it, `.github/workflows/flow-run.yml` runs the shape at three speeds on GitHub's free computers and writes the push, the power and a flow picture back on the request. The page reads them from there.
+
+- Only the owner's requests start a run. Everyone else's are skipped.
+- `flow/webrun.py` takes nothing but known names and plain numbers inside the sliders' ends out of the request.
+- The run itself can only read the repository. The step that answers can only write on issues. No key sits in the page.
+- These runs don't feed the fitted curve behind the sliders.
+
 ## How it works
 
 1. `flow/shape.py` draws the motor from eleven numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back and inside curve. `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (300 random shapes, no difference).
