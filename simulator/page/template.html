@@ -52,8 +52,12 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 [id^=s-]{scroll-margin-top:calc(var(--ph,0px) + 14px)}
 .vbar{display:flex;gap:6px;padding-top:8px}.vbar #view{display:flex;gap:6px;flex:1}.vbar button{min-height:38px;padding:4px 12px;font-size:14.5px;background:var(--pool2);color:#fff;border-color:transparent}.vbar button[aria-pressed=true]{background:#fff;color:#0c2129}.vbar #big{margin-left:auto}#view[hidden],#pic[hidden]{display:none}
 .stage{position:relative}#vnote{font-size:12.5px;line-height:1.3;margin:0;color:#fff;max-width:none}#vnote:empty{display:none}
+.stage canvas{display:block;width:100%;aspect-ratio:400/212;touch-action:pan-y;cursor:grab;border-radius:8px}.stage canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px}[hidden]{display:none!important}
+.over{position:absolute;left:0;bottom:4px;display:flex;gap:5px}.over button{min-height:36px;padding:3px 10px;font-size:13.5px;background:#06303ecc;color:#fff;border-color:transparent}.over button[aria-pressed=true]{background:#fff;color:#0c2129}
+.big .stage canvas{aspect-ratio:auto;height:62dvh;touch-action:none}
 .pool.big{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center}.pool.big .wrap{width:100%;max-width:none}.lock{overflow:hidden}
 @media(max-height:480px){.pool:not(.big){position:static}[id^=s-]{scroll-margin-top:14px}}
+@media(min-width:700px){.stage canvas{aspect-ratio:900/300}}
 @media(min-width:900px){.pool.big .wrap{grid-template-columns:minmax(0,1fr) 210px}}
 .opts{display:grid;gap:6px;margin:6px 0 8px}.opts button{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(40px,1fr) 48px;gap:10px;align-items:center;text-align:left;line-height:1.2;font-size:14.5px}.opts .t{height:12px}.opts .t i{display:block;height:100%;border-radius:3px;background:var(--bad)}.opts button[aria-pressed=true] .t i{background:var(--you)}.opts b{text-align:right}
 .off{opacity:.55}.box{background:var(--soft);border-radius:12px;padding:16px;margin:0 0 24px}.box p:last-child{margin-bottom:0}
@@ -68,7 +72,8 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <header class="wrap top"><h1>/*TITLE*/</h1><p>/*INTRO*/</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
-<div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg></div><p id="vnote"></p></div>
+<div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
+<div id="v3" hidden><canvas id="gl" tabindex="0" role="img" aria-label="3D view of your shape. Drag to spin it."></canvas><div class="over" id="m3" role="group" aria-label="3D style"></div></div></div><p id="vnote"></p></div>
 <div class="nums" aria-live="polite">
 <div><span id="l1">Push, standing still</span><b id="n1"></b><i id="c1"></i></div>
 <div><span id="l2">Push at speed</span><b id="n2"></b><i id="c2"></i></div>
@@ -107,6 +112,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <details id="runs"><summary>Every flow run, ranked on the settings above</summary><p class="dim"><small>Tap a name to load that shape. Push in newtons. “Wobbly” means the run never settled, so it isn’t used.</small></p><div class="scroll"><table id="tab"></table></div></details></section>
 <dialog id="pdlg" aria-label="Flow picture"><img id="pimg" alt=""><p id="pcap"></p><div class="acts"><button id="pprev">Back</button><button id="pnext">Next</button><button id="pclose">Close</button></div></dialog>
 <script id="model">/*MODEL*/</script>
+<script id="v3d">/*V3D*/</script>
 <script id="search">/*SEARCH*/</script>
 <script>{
 /*APP*/

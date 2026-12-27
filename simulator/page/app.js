@@ -137,15 +137,17 @@ $("mouths").onclick=e=>{const k=e.target.closest("button")?.dataset.k;if(k)setPm
 $("rpm").onclick=e=>{const k=e.target.dataset.r;if(k)setPm({r:+k})};$("mot").oninput=e=>setPm({mot:+e.target.value});
 
 /* ---- the picture at the top: outline, live water or 3D ---- */
-const VIEWS=[["shape","Outline"]];
+let v3=null,m3="cut";const VIEWS=[["shape","Outline"],["3d","3D","v3",(on,P)=>{if(!on)return;v3=v3||V3D($("gl"));if(v3)v3.show(P,m3);$("vnote").textContent=v3?"Drag to spin"+($("pool").classList.contains("big")?", pinch to zoom":"")+". Grilles, mount and pump mouths aren’t drawn.":"This browser can’t show the 3D view.";for(const b of $("m3").children)b.setAttribute("aria-pressed",b.dataset.k===m3)}]];
+$("m3").innerHTML=[["cut","Cut open"],["whole","Whole"],["glass","See-through"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("m3").onclick=e=>{const k=e.target.dataset.k;if(k){m3=k;go()}};
 $("view").innerHTML=VIEWS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("view").hidden=VIEWS.length<2;
 function show(P,p,c){
   for(const b of $("view").children)b.setAttribute("aria-pressed",b.dataset.k===S.view);
   for(const[k,,id]of VIEWS)$(id||"pic").toggleAttribute("hidden",k!==S.view);
   if(S.view==="shape"){picture(P,p);$("vnote").textContent="";}
+  $("big").hidden=S.view==="shape"&&!$("pool").classList.contains("big");
   for(const v of VIEWS)if(v[3])v[3](S.view===v[0],P,p,c);
 }
-$("view").onclick=e=>{const k=e.target.dataset.k;if(k){S.view=k;go()}};
+$("view").onclick=e=>{const k=e.target.dataset.k;if(k){S.view=k;if(k==="shape"&&$("pool").classList.contains("big"))big(false);go()}};
 const big=on=>{$("pool").classList.toggle("big",on);document.documentElement.classList.toggle("lock",on);$("big").textContent=on?"Close":"Bigger";$("big").setAttribute("aria-pressed",on);go()};
 $("big").onclick=()=>big(!$("pool").classList.contains("big"));addEventListener("keydown",e=>{if(e.key==="Escape"&&$("pool").classList.contains("big"))big(false)});
 new ResizeObserver(()=>document.documentElement.style.setProperty("--ph",$("pool").offsetHeight+"px")).observe($("pool"));

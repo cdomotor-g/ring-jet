@@ -17,7 +17,7 @@ files="".join([card("print-files/ring_jet_motor.step","Whole motor, for CAD","ST
  f'<a href="{GH}print-files/stl"><b>Single parts</b><small>STL files, on GitHub</small></a>',f'<a href="{GH}print-files/stl_thirds_for_small_beds"><b>Rings in thirds</b><small>For smaller printers, on GitHub</small></a>',f'<a href="{GH}test-rig"><b>One-pump test pieces</b><small>These still have the old pump mouth. On GitHub</small></a>'])
 bare=lambda f:"\n".join(l for l in rd(f).split("\n") if not l.startswith("if(typeof module"))
 # the app script goes in first, because it holds some of the later placeholders. Parts that aren't there yet are left out
-for k,v in dict(APP=rd("app.js"),TITLE=C["title"],INTRO=C["intro"],FLOWH=C["flowh"],TRUST=trust,PLATES=plates,FILES=files,MODEL=bare("model.js"),SEARCH=bare("search.js"),FIT=j(F),PICS=j(pics),PRE=j(C["presets"]),R3D=j(C.get("r3d",[])),MOUTHS=j(C["mouths"]),BLADES=j(C["blades"]),D3H=C.get("d3h",""),D3P=C.get("d3p",""),LIM=j(C["lim"]),NAMES=j(C["names"])).items():
+for k,v in dict(APP=rd("app.js"),TITLE=C["title"],INTRO=C["intro"],FLOWH=C["flowh"],TRUST=trust,PLATES=plates,FILES=files,MODEL=bare("model.js"),SEARCH=bare("search.js"),V3D=bare("v3d.js"),FIT=j(F),PICS=j(pics),PRE=j(C["presets"]),R3D=j(C.get("r3d",[])),MOUTHS=j(C["mouths"]),BLADES=j(C["blades"]),D3H=C.get("d3h",""),D3P=C.get("d3p",""),LIM=j(C["lim"]),NAMES=j(C["names"])).items():
     assert "/*%s*/"%k in s,k
     s=s.replace("/*%s*/"%k,v)
 open(sys.argv[1],"w").write(s);print(len(s)//1024,"KB")
