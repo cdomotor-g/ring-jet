@@ -22,6 +22,8 @@ Live at https://cdomotor-g.github.io/ring-jet/
 
 Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs5.json`, `fit.py`, `check3d.py`, then build the page.
 
+`jobs6.json` is ready but **not run yet**: 40 runs of steep tails and curved or sloped insides. The shapes whose names start with `ho`, and `theirs`, stay out of the first fit to test it.
+
 Needs: OpenFOAM 1912, gmsh 4.13 (Python), numpy, scipy, matplotlib, Pillow, node.
 
 ## What came out
