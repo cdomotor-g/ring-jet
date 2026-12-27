@@ -67,9 +67,9 @@ const M = (() => {
     return {...p,loops:[S],pod:true,xe:L,xj:L,Rh:Ro,Ri:0,Rop:Rd,xb1:100,xb2:140,mouth:[0,0]};
   }
   const make=p=>p.kind==="pod"?pod(p):build(p);
-  /* weight ESTIMATE: every wetted face x an average part thickness x plastic density, + six motors. Set so the first design comes to 4.8 kg of parts. */
+  /* weight ESTIMATE: every wetted face x an average part thickness x plastic density, + six motors. Set so the first design comes to 4.8 kg of parts. The solid wedges of the fishtail mouth add .15 kg to a ring. */
   const area=P=>{let A=0;for(const L of P.loops)for(const[n,q]of L)if(n!=="jet"&&n!=="suction")for(let i=1;i<q.length;i++)A+=Math.PI*(q[i][1]+q[i-1][1])*Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);return A*1e-6};
-  let KM=0;const mass=p=>{KM=KM||4.8/area(build({}));return area(make(p))*(p.k||1)**2*KM+.5};
+  let KM=0;const mass=p=>{KM=KM||4.8/area(build({}));return area(make(p))*(p.k||1)**2*KM+.5+(p.kind==="pod"||p.kind==="tube"?0:.15)};
   /* IDEAL sums (no flow simulation): jet drags bore water along, pressure and momentum balance. fit.py learns what these miss. */
   function ideal(p,U,Q=Q0){
     const q=.5*RHO*U*U;
@@ -99,15 +99,16 @@ const M = (() => {
     const I=ideal(p,u),[nT,nP]=scale(p),t=(u-LO)/(HI-LO),b=clip(t*(1-t)/.2296,-.2,1.1),mix=k=>c[k][0][0]+(c[k][1][0]-c[k][0][0])*t+c[k][2][0]*b,sd=k=>Math.hypot(c[k][0][1]*(1-t),c[k][1][1]*t,c[k][2][1]*b);
     return{T:I.T+nT*mix("T"),P:I.P+nP*mix("P"),sT:nT*sd("T"),sP:nP*sd("P")};
   }
-  const LOSS=46.7,ETA=.37;                               // ASSUMED: loss inside the six pump passages at Q0 (W), then motor x impeller efficiency
-  /* run a shape at boat speed U on a fixed power. basis "battery" (six 34 mm pumps, assumed efficiency) or "water" (simulated power only) */
+  const LOSS={ring:52,pod:17},ETA=.43;                   // FROM THE 3D RUNS: extra loss at Q0 (W) with the fishtail mouth, ring and six plain tubes. ETA = blades .605 (simulated) x motor and controller .71 (ASSUMED)
+  const lossOf=p=>p.kind==="pod"||p.kind==="tube"?LOSS.pod:LOSS.ring;
+  /* run a shape at boat speed U on a fixed power. basis "battery" (six 34 mm pumps, ETA) or "water" (simulated power only) */
   function run(p,U,W,basis,c=at0(p)){
     if(p.k){const k=p.k**2,r=run({...p,k:0},U,W/k,basis,c);return{T:r.T*k,sT:r.sT*k,Q:r.Q*k,u:r.u,water:r.water*k}}   // plain jet scaled up: same water speeds, everything else grows with area
-    const need=Q=>{const f=Q/Q0,r=q0(p,U/f,c);return basis==="water"?r.P*f**3:(r.P+LOSS)*f**3/ETA};
+    const need=Q=>{const f=Q/Q0,r=q0(p,U/f,c);return basis==="water"?r.P*f**3:(r.P+lossOf(p))*f**3/ETA};
     let a=.004,b=.06;for(let i=0;i<36;i++){const m=(a+b)/2;need(m)<W?a=m:b=m}
-    const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:LOSS);return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
+    const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:lossOf(p));return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
   }
   const near=p=>Math.max(at0(p).T[0][2]);
-  return{BASE,Q0,LOSS,ETA,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near};
+  return{BASE,Q0,lossOf,ETA,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near};
 })();
 if(typeof module!=="undefined")module.exports=M;

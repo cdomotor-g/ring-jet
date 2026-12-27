@@ -5,7 +5,8 @@ Try shapes for the ring-jet motor and see push, push at speed and push per kilo,
 - **`ring-jet-simulator.html`** the finished page: download it and open it in any browser.
 - **`page/`** the source of that page. `python3 mkcontent.py && python3 build.py ring-jet-simulator.html` makes one file that opens in any browser. `node best.js 350 battery` searches for the best shapes.
 - **`flow/`** the flow runs: 2D slices through a round motor, and 3D checks with six separate pumps.
-- **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures.
+- **`pumps/`** the pump runs in 3D: mouth shapes, the full six-pump ring, plain jets with the same mouth, and spinning blades.
+- **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures, `pumps/` the pump runs.
 - **`IDEAS.md`** the shapes that were thought up before any run, and why.
 
 ## How it works
@@ -15,6 +16,7 @@ Try shapes for the ring-jet motor and see push, push at speed and push per kilo,
 3. `flow/batch.py` runs a list of shapes four at a time. `flow/extend.py` gives slow ones more time.
 4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn.
 5. `flow/solve3d.py` and `flow/check3d.py` repeat the winners in 3D.
+6. `pumps/` tests the pump mouths and blades. `pumps/collect.py` boils those runs down for the page.
 
 Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs5.json`, `fit.py`, `check3d.py`, then build the page.
 
@@ -22,25 +24,58 @@ Needs: OpenFOAM 1912, gmsh 4.13 (Python), numpy, scipy, matplotlib, Pillow, node
 
 ## What came out
 
-On 350 W of battery power, from the 2D runs:
+On 350 W of battery power, with the fishtail pump mouths and thin-edged blades:
 
 | Shape | Push still | Push at 1 m/s | Push per kilo |
 |---|---|---|---|
-| First design | 50 N | 30 N | 9.5 N |
-| Best standing still | 54 N | 32 N | 12.4 N |
-| Best moving | 53 N | 35 N | 13.6 N |
-| Best for its weight | 54 N | 33 N | 14.5 N |
-| Plain jet, best nozzle | 52 N | 40 N | 27.1 N |
+| First design | 54 N | 32 N | 9.9 N |
+| Best standing still | 58 N | 39 N | 12.8 N |
+| Best moving | 58 N | 39 N | 14.3 N |
+| Best for its weight | 59 N | 37 N | 15.1 N |
+| Plain jet, best nozzle | 65 N | 50 N | 33 N |
 
-In 3D, push at the same flow matched within 6%. The blunt pump mouths in those runs wasted 94 to 128 W against 46.7 W assumed, so push on 350 W came out about 21% lower. "Best moving" and "Best for its weight" kept their lead over the first design; "Best standing still" kept it only at rest.
+A plain jet still leads. It gains from the same mouths and blades, because its pumps are the same.
 
-3D runs need `grad(p) Gauss linear` (set in `solve3d.py`). A limited pressure slope loses push at the pump edges. The 2D runs move by less than 2% either way.
+### Pump mouths (`pumps/duct.py`, `one.py`, `ring.py`)
+
+Twelve shapes on one pump in 3D, all at 17.7 L/s for the six. The number is the power wasted in the pump passages.
+
+| Mouth | Wasted |
+|---|---|
+| Rounded lip, fishtail outlet into the slit (**chosen**, easiest to print) | 63 W |
+| Same, with a longer motor tail | 62 W |
+| Same, front dividers between pumps | 62 W |
+| Dividers between the pumps, plain outlet | 105 W |
+| Rounded lip, other outlets | 115 to 121 W |
+| The first printed shape | 133 W |
+| Plain blunt hole | 457 W |
+
+The top three are level within the scatter of the runs. The mouth exactly as printed, with a shallower lip, wastes 65 W. One of the twelve (a small 4 mm lip) never settled.
+
+In the full ring, push at the same flow matched the page within 14% (0 to 5% in four of five runs), and the power on top of the 2D runs was 40 to 66 W. The page uses 52 W. Six plain tubes lose 10 to 24 W, and the page uses 17 W.
+
+### Blades (`pumps/pump.py`)
+
+One pump, all the way round, with the blades treated as a spinning zone (no moving mesh).
+
+| Blades | Speed | Shaft power that ends up in the water |
+|---|---|---|
+| First printed | 6,500 to 8,000 rpm | 51 to 53% |
+| First printed | 5,000 rpm, the speed first assumed | none, too slow to push against the slit |
+| New, thin rounded edges | 5,700 rpm | 60% |
+| New, thin rounded edges | 6,500 rpm | 64% |
+
+A run with twice the cells gave 63.7% against 64.5%. The lowest pressure stays far above the point where water boils, so no bubbles are expected. Motors and controllers are **assumed** to pass on 71%, so the page uses 43% overall. The first guess of 37% was about right for the first blades.
+
+### Earlier 3D check
+
+With plain blunt mouths, push at the same flow matched the 2D runs within 6%, but the mouths wasted 94 to 128 W against 46.7 W assumed. 3D runs need `grad(p) Gauss linear` (set in `solve3d.py`). A limited pressure slope loses push at the pump edges.
 
 Twelve runs never settled. They are marked in `table.csv` and not used.
 
 ## Same power, two ways
 
-- **Battery power:** battery watts = (water watts + pump housing loss) / 0.37. The 0.37 is assumed. The housing loss is 46.7 W at 17.7 L/s and grows with flow cubed.
+- **Battery power:** battery watts = (water watts + pump passage loss) / 0.43. The loss is 52 W for a ring and 17 W for a plain jet at 17.7 L/s, and grows with flow cubed.
 - **Water power:** only what the flow runs give, as if pumps lost nothing. Here the plain jet is scaled up to the ring's outside width.
 
-**Weight is an estimate:** wetted surface times a fixed thickness, set so the first design's printed parts come to 4.8 kg, plus 0.5 kg of motors. No battery.
+**Weight is an estimate:** wetted surface times a fixed thickness, set so the first design's printed parts come to 4.8 kg, plus 0.15 kg for the solid fishtail wedges in a ring and 0.5 kg of motors. No battery.

@@ -2,7 +2,7 @@
  "title": "Try it",
  "about": "Run the motor and see where the water goes. Push comes from the flow simulation, not from a test.",
  "show": "world",
- "format": "4.159",
+ "format": "4.160",
  "physics": 8,
  "result": "push100",
  "place": {
@@ -1510,7 +1510,7 @@
   "jet_area": "2 * pi * (inner.bore_r + 1.5 mm + slit / 2) * slit",
   "flow": "ring.cells * 2.95 L/s",
   "push100": "1000 kg/m3 * flow^2 / jet_area",
-  "watts100": "ring.cells * 58 W"
+  "watts100": "ring.cells * 52 W"
  },
  "camera": {
   "from": [
@@ -1585,7 +1585,7 @@
      },
      {
       "noise": "whine",
-      "spinSpeed": "5000 rpm * run",
+      "spinSpeed": "5700 rpm * run",
       "count": 3,
       "level": "0.5 * run"
      },

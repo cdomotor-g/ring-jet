@@ -10,16 +10,22 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 
 | | Ring-jet design |
 |---|---|
-| Push standing still | about 5 kg (51 N) |
-| Push at 1 m/s | about 3 kg (30 N) |
-| Electric power | about 350 W (assumes 37% overall efficiency) |
+| Push standing still | about 5.5 kg (54 N) |
+| Push at 1 m/s | about 3.3 kg (32 N) |
+| Electric power | 350 W (blades simulated, motor losses assumed) |
 | Size | 150 mm pipe inside a 225 mm pipe, 12 mm slit |
 | Motors | six 2838 350 KV waterproof brushless, 22.2 V |
 | Parts | about A$1,470, in three stages |
 
-**The ring adds no push over plain backward jets on the same water power.** It is level at rest, 11% behind at 1 m/s and about 20% behind at 1.5 m/s. The simulator below went looking for a shape that does better.
+**A plain jet still pushes harder.** With the same pumps and power it gives about 65 N standing still and 50 N at 1 m/s. The best ring shape found so far gives 58 N and 39 N, and weighs twice as much.
 
-![Push against speed](pictures/push-vs-speed.png)
+## New pump mouths and blades
+
+The pump mouths now fan out like a fishtail into the slit, and the blades have thin rounded edges. The new mouths waste half as much power as the first ones.
+
+![Old and new pump outlets](simulator/results/pictures/mouth_shape.jpg)
+
+![Water speed in the old and new mouths](simulator/results/pictures/mouth_flow.jpg)
 
 ## The simulator
 
@@ -29,13 +35,13 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 
 | Folder or file | What it is |
 |---|---|
-| `ring-jet-design-sheets.pdf` | The design on a few pages. Start here. |
+| `ring-jet-design-sheets.pdf` | The design on a few pages. Start here. Page 1 is the December 27 update, the rest shows the first version. |
 | `ring-jet-parts-list.xlsx` | Parts, prices and shops, in three stages |
 | `print-files/` | Printable parts (STEP, STL, 3MF), with ring parts cut in thirds for small printers |
 | `test-rig/` | Parts for the one-pump test, the first thing worth building |
 | `pictures/` | Cutaway, flow, wiring and test pictures |
 | `model/` | Saved copy of the 3D model project |
-| `simulator/` | Shape simulator: page with sliders, flow runs, results table |
+| `simulator/` | Shape simulator: page with sliders, flow runs, pump mouth and blade runs, results table |
 | `simulation/` | First round of flow simulation code (OpenFOAM 1912, gmsh, Python) |
 
 ## About the simulation code

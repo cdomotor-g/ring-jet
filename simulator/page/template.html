@@ -80,7 +80,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 const FIT=/*FIT*/,PICS=/*PICS*/,PRE=/*PRE*/,R3=/*R3D*/;M.setFit(FIT);
 const $=i=>document.getElementById(i),B=M.BASE,clone=o=>({...o}),fmt=(v,d=0)=>(Math.abs(v)<.05?0:v).toFixed(d);
 const first={...B},esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const S={p:clone(PRE[1].p),U:1,W:350,basis:"battery",podrn:38.5};
+const S={p:{...M.BASE,...PRE[1].p},U:1,W:350,basis:"battery",podrn:38.5};
 /* sliders: key, group, label, min, max, step, unit, get, set. lo/hi = what the flow runs covered */
 const C=[
 ["Din","g1","Front opening",120,210,2,"mm wide",p=>2*(p.Rin??76),(p,v)=>p.Rin=v/2,/*R_in*/],
@@ -151,7 +151,7 @@ let busy=0;function draw(){busy=0;
   $("w_xi").hidden=p.intake!=="outside";
   for(const b of $("intake").children)b.setAttribute("aria-pressed",b.dataset.k===p.intake);for(const b of $("basis").children)b.setAttribute("aria-pressed",b.dataset.k===S.basis);
   const same=q=>["Rin","rt","s","Lm","an","kt","gap","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
-  $("bnote").textContent=S.basis==="battery"?"What the battery supplies to six small pumps. Pump and motor losses are assumed.":"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
+  $("bnote").textContent=S.basis==="battery"?"What the battery supplies to six small pumps. Blades and pump mouths come from 3D flow runs, motors are assumed.":"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
   picture(P,p);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
   $("n1").textContent=fmt(a.T)+" N";$("c1").textContent=vs(a.T,b.T);$("l2").textContent=`Push at ${fmt(S.U*3.6,1)} km/h`;$("n2").textContent=fmt(a1.T)+" N";$("c2").textContent=vs(a1.T,b1.T);$("n3").textContent=fmt(a.T/m,1)+" N";$("c3").textContent=vs(a.T/m,b.T/mj);
@@ -167,7 +167,7 @@ let busy=0;function draw(){busy=0;
 }
 const go=()=>{if(!busy)busy=requestAnimationFrame(draw)};
 /* table: runs scaled to the power on show, straight from each run's own numbers */
-function own(r,U){const f0=r.r.filter(q=>q[3]);if(f0.length<2)return null;const need=(Q,u)=>{const f=Q/M.Q0,g=at(f0,u);return S.basis==="water"?g[1]*f**3:(g[1]+M.LOSS)*f**3/M.ETA};let a=.004,b=.06;for(let i=0;i<34;i++){const m=(a+b)/2;need(m,U*M.Q0/m)<S.W?a=m:b=m}const f=a/M.Q0;return at(f0,U/f)[0]*f*f}
+function own(r,U){const f0=r.r.filter(q=>q[3]);if(f0.length<2)return null;const need=(Q,u)=>{const f=Q/M.Q0,g=at(f0,u);return S.basis==="water"?g[1]*f**3:(g[1]+M.lossOf(r.p))*f**3/M.ETA};let a=.004,b=.06;for(let i=0;i<34;i++){const m=(a+b)/2;need(m,U*M.Q0/m)<S.W?a=m:b=m}const f=a/M.Q0;return at(f0,U/f)[0]*f*f}
 function at(d,u){let i=1;while(i<d.length-1&&d[i][0]<u)i++;const t=(u-d[i-1][0])/(d[i][0]-d[i-1][0]);return[1,2].map(k=>d[i-1][k]+(d[i][k]-d[i-1][k])*t)}
 const NAME=/*NAMES*/;
 function table(){const L=FIT.runs.map(r=>({r,a:own(r,0),b:own(r,S.U)})).sort((x,y)=>(y.a??-99)-(x.a??-99));

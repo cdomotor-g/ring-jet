@@ -8,7 +8,7 @@ RB=17.;HUB=6.5;NI,I1,I2,IW=54,15,39,7;TH=np.radians(30.);MID=NI//2              
 XP1,XP2=107.5,139.                                                                 # the pump block: impeller front to vane back, as drawn in the 3D model
 sm=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1))
 SHAPES=dict(blunt=("blunt","blunt"),drawn=("drawn","drawn"),round4=("r4","drawn"),round9=("r9","drawn"),round17=("r17","drawn"),pier=("pier","drawn"),
-    r9_blunt=("r9","blunt"),r9_wide=("r9","wide80"),r9_full=("r9","full"),r9_fish=("r9","fish"),pier_fish=("pier","fish"),r9_fish_tail=("r9","fish+tail"))
+    r9_blunt=("r9","blunt"),r9_wide=("r9","wide80"),r9_full=("r9","full"),r9_fish=("r9","fish"),pier_fish=("pier","fish"),r9_fish_tail=("r9","fish+tail"),print_fish=("print","fish"))            # print = the lip as drawn in the 3D model: 9 mm out, 6 mm deep, flush with the front
 class Path:
     """annulus walls of a ring shape: rin(x), rout(x)"""
     def __init__(s,p,x0=16.,inset=4.):
@@ -40,6 +40,7 @@ def outline(W,front,back):
     elif front[0]=="r":
         e=float(front[1:]);xe=106.;xa=xe-min(e,17.) if e>6 else 100.;l=e if e<=6 else xe-xa
         fa=lambda x:flare(rc,e*(1-np.sqrt(max(0,1-(1-np.clip((x-xa)/l,0,1))**2))),hm)
+    elif front=="print":xa=100.;fa=lambda x:flare(rc,9*(1-np.sqrt(max(0,1-(1-np.clip((x-xa)/6.,0,1))**2))),17.75)
     elif front=="pier":xa=None;fa=lambda x:S(x)+(C-S(x))*sm((x-62.)/44.)
     b,xe=back.split("+")[0],W.xb2;x0=139.;end=S(W.x1)
     if b=="blunt":xb=xe;fb=lambda x:C
