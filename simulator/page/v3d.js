@@ -46,7 +46,7 @@ const V3D=cv=>{
   function draw(sharp){
     if(!P)return;clearTimeout(quick);if(!sharp)quick=setTimeout(()=>draw(1),140);const dpr=Math.min(devicePixelRatio||1,2)*(sharp?1:.55),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H||!im){cv.width=W;cv.height=H;im=cx.createImageData(W,H);Z=new Float32Array(W*H);C=new Float32Array(W*H*4)}
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),R=[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy],as=W/H,f=2.6,
-      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,go=(id,k,g)=>part[id]&&fill(part[id],k,g,R,D,f/as*W/2,f*H/2,W,H,P.xe/2);
+      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*.92+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,go=(id,k,g)=>part[id]&&fill(part[id],k,g,R,D,f/as*W/2,f*H/2,W,H,P.xe/2);
     Z.fill(0);C.fill(0);go("pump",[.98,.46,.16],0);if(mode==="glass")go("body",[.95,.99,1],1);else{go("body",[.93,.96,.97],0);go("cap",[.55,.72,.8],0)}
     const o=im.data;for(let i=0;i<o.length;i+=4){const a=C[i+3];if(a>0){o[i]=C[i]/a;o[i+1]=C[i+1]/a;o[i+2]=C[i+2]/a;o[i+3]=a*255}else o[i+3]=0}cx.putImageData(im,0,0);
   }

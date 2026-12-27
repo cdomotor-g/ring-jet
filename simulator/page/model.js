@@ -64,7 +64,7 @@ const M = (() => {
         seg("inside",ramp);seg("inside",[ramp[39],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);P.mouth=[xl,(lr+ramp[k][1])/2];
       }
     }
-    P.loops=[S];return P;
+    P.loops=[S];for(const[,q]of S)for(const v of q)P.Rx=Math.max(P.Rx,v[1]);return P;
   }
   function pod(p){                                       // plain straight-through jet, the rival
     const rn=p.rn,Rd=50,Ro=60,L=300,S=[],seg=(n,a)=>S.push([n,a]),rev=a=>a.slice().reverse();
