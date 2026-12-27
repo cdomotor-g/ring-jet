@@ -1,8 +1,10 @@
 /* Shape + quick sums behind the sliders. Used by the page and, through node, by fit.py.
    dims/build mirror ../flow/shape.py. Lengths in mm, everything else in SI units. */
 const M = (() => {
-  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14,ib:0};        // ib: how far the inside wall swells into the tube halfway (mm), minus hollows it out
+  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14,ib:0,ja:0};        // ja: jet angle, degrees toward the centre line (minus = outward). ib: how far the inside wall swells into the tube halfway (mm), minus hollows it out
   const TB=4.15,TO=7.7,WP=37.35,LP=80,LIP=1.5,TE=1.5,RHO=1000,Q0=.0177;
+  const LA=40,tan=d=>Math.tan(d*Math.PI/180);            // an outward jet bends over the last 40 mm; an inward one over the whole nozzle
+  const lift=ja=>4/27*LA*tan(Math.max(-(ja||0),0));       // the lip inside the slit grows by this much, so the inner wall has room to dip before it turns outward
   const STEEP=[.27,1];                                    // a tail can only close by 15 or open by 45 degrees: with no tail the outlet IS the slit ring
   const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
   const smooth=(x0,r0,x1,r1,n=24)=>lin(0,1,n).map(t=>[x0+(x1-x0)*t,r0+(r1-r0)*(3*t*t-2*t*t*t)]);
@@ -13,17 +15,19 @@ const M = (() => {
     if(P.intake==="outside")P.an=Math.min(P.an,Math.max(P.xi,20));      // the nose has to end before an inlet in the outside wall
     const Lb=45,{rt,Rin,s}=P,xb1=P.intake==="front"?100:P.xi+90,xb2=xb1+LP;
     const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)-P.ib*16*t*t*(1-t)*(1-t)};
-    const top=xj=>P.ib?Math.max(...lin(xb1,xb2,9).map(x=>boreAt(x,xj))):Math.max(boreAt(xb1,xj),boreAt(xb2,xj)),rs=rt+LIP,Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
+    const top=xj=>P.ib?Math.max(...lin(xb1,xb2,9).map(x=>boreAt(x,xj))):Math.max(boreAt(xb1,xj),boreAt(xb2,xj)),rs=rt+LIP+lift(P.ja),Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
     for(let i=0;i<6;i++){Ri=top(xj)+TB;Rop=Ri+WP;Rh=Math.max(Rop+TO,P.intake==="front"?0:Rin+P.lip+6);
       Lnz=Math.max(65,1.5*Math.abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-re-TE)+12-P.Lm);xj=xb2+Lnz}
     Object.assign(P,{Lb,xb1,xb2,xj,Ri,Rop,Rh,rs,Rm,re,Lnz,xe:xj+P.Lm,want,Rx:Math.max(Rh,re+TE)});
     P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);P.slope=Math.atan2(Rin-rt,xj-10-Lb)*180/Math.PI;return P;
   }
   const interp=(x,A)=>{let i=1;while(i<A.length-1&&A[i][0]<x)i++;const[a,b]=[A[i-1],A[i]];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)};
+  /* tilt the end of a nozzle wall to the jet angle, both ends stay where they are, and it keeps clear of the outside wall */
+  const aim=(P,a)=>{const L=P.ja<0?Math.min(P.Lnz-5,LA):P.Lnz-5,k=L*tan(P.ja);return a.map(([x,r])=>{const t=clip((x-P.xj)/L+1,0,1);return[x,Math.min(r-k*(t*t*t-t*t),Math.max(r,P.Rh-2.2))]})};
   function hull(P,x0,R0){
     const {xe,Rh,re}=P,xs=Math.max(P.xb2+10,re+TE>Rh?Math.min(P.xj,xe-10):xe-P.kt*(Rh-re-TE));
     let a=[[x0,R0]];if(R0>Rh+.1)a=smooth(x0,R0,Math.max(P.xb1+40,x0+30),Rh,16);
-    const d=smooth(P.xj-P.Lnz+5,P.Rop,P.xj,P.Rm,30),t2=smooth(P.xj,P.Rm,xe,re,24);
+    const d=aim(P,smooth(P.xj-P.Lnz+5,P.Rop,P.xj,P.Rm,30)),t2=smooth(P.xj,P.Rm,xe,re,24);
     const tail=smooth(xs,Rh,xe,re+TE,30).map(([x,r])=>{const o=x<d[0][0]?P.Rop:x>P.xj?(P.Lm>.5?interp(x,t2):0):interp(x,d);return[x,Math.max(r,o+1.4)]});
     tail[29][1]=re+TE;return a.concat(tail);
   }
@@ -35,7 +39,7 @@ const M = (() => {
     const seg=(n,a)=>S.push([n,a]),rev=a=>a.slice().reverse();
     const inner=x=>x<Lb?Rin+P.lip-P.lip*Math.sqrt(Math.max(0,1-((x-Lb)/Lb)**2)):P.bore(x);     // the tube's own surface
     const rtip=Rin+P.lip,bell=ell(Lb,rtip,Lb,P.lip,180,270,26),bore=lin(Lb,xj,30).map(x=>[x,P.bore(x)]);
-    const nzIn=over(smooth(xj-P.Lnz+5,Ri,xj,rs),x=>x>xj-.01?0:P.bore(x)),nzOut=smooth(xj-P.Lnz+5,Rop,xj,Rm);
+    const nzIn=over(aim(P,smooth(xj-P.Lnz+5,Ri,xj,rs)),x=>x>xj-.01?0:P.bore(x)),nzOut=aim(P,smooth(xj-P.Lnz+5,Rop,xj,Rm));
     const back=()=>{seg("bore",[[xj,rt],[xj,rs]]);seg("inside",rev(nzIn));seg("inside",over(nzIn[0][1]>Ri+.01?line2(nzIn[0],[xb2,Ri]):[nzIn[0],[xb2,Ri]],P.bore));
       seg("jet",[[xb2,Ri],[xb2,Rop]]);seg("inside",[[xb2,Rop],nzOut[0]]);seg("inside",nzOut);
       if(P.Lm>.5)seg("bore",smooth(xj,Rm,xe,re,24));seg("bore",[[xe,re],[xe,re+TE]])};
@@ -87,7 +91,7 @@ const M = (() => {
       return{r:p3+.8*.5*RHO*(Vm*Vm-Ve*Ve)*(Ae>Am?1:1.25),p2,Vm,Ve,Mj}};
     let a=0,b=6;for(let i=0;i<40;i++){const c=(a+b)/2;res(c).r>0?a=c:b=c}
     const V2=a,o=res(V2),m=RHO*(V2*As+Q),Jex=mix*m*o.Ve+(1-mix)*RHO*(V2*V2*As+Vj*Vj*Aj);
-    return{T:Jex-m*U-q*sq(d.Rh)*.1,P:Q*(.5*RHO*Vj*Vj*1.08+o.p2-q*.85+250*(Q/Q0)**2),V2};
+    return{T:Jex-m*U-q*sq(d.Rh)*.1,P:Q*(.5*RHO*Vj*Vj*1.08/Math.cos(d.ja*Math.PI/180)**2+o.p2-q*.85+250*(Q/Q0)**2),V2};
   }
   /* Water only follows a wall that opens gently. Past a few degrees it lets go, and a tail it has let go of does no more than no tail at all.
      Until runs say better: full effect to 4.5 degrees a side, none from 15. Published cones: best recovery at 3.5 to 5 degrees in total for long ones (NASA CR-2299) and separation starting around 9 to 12 in total (NACA TN 2888, flat walls), so this is if anything generous. The 15 is ASSUMED. */
@@ -96,7 +100,7 @@ const M = (() => {
     return{w,a:{...p,re:d.Rm+Math.tan(f*Math.PI/180)*d.Lm},b:{...p,Lm:0,re:d.Rm},rim:Math.PI*(Math.max((d.re+TE)**2-d.Rh**2,0)*.8+(1-w)*(d.re**2-d.Rm**2)*.2)/1e6}};
   /* jet momentum (N) and jet power (W) at Q0: the units the corrections are learned in */
   const scale=p=>{const A=p.kind==="pod"?Math.PI*(p.rn/1e3)**2:(d=>Math.PI*(d.Rm**2-d.rs**2)/1e6)(dims(p)),V=Q0/A;return[RHO*Q0*V,RHO*Q0*V*V/2]};
-  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0,d.ib/8]};
+  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0,d.ib/8,d.ja/12]};
   /* prediction at flow Q0: ideal + learned correction, with spread */
   function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<w.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
     let mu=G.m,v=1;for(let i=0;i<k.length;i++)mu+=k[i]*G.a[i];for(let i=0;i<k.length;i++){let t=0;for(let j=0;j<k.length;j++)t+=G.Ki[i][j]*k[j];v-=k[i]*t}
@@ -126,8 +130,8 @@ const M = (() => {
     let a=.004,b=.06;for(let i=0;i<36;i++){const m=(a+b)/2;need(m)<W?a=m:b=m}
     const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:lossOf(p));return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
   }
-  const knows=()=>FIT.T[0].w.length>11;                     // has the inside curve been run yet?
+  const knows=(n=12)=>FIT.T[0].w.length>=n;                 // has the inside curve (12) or the jet angle (13) been run yet?
   const near=p=>Math.max(at0(p).T[0][2]);
-  return{HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
+  return{lift,HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
 })();
 if(typeof module!=="undefined")module.exports=M;

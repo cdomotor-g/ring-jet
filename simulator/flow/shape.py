@@ -2,13 +2,15 @@
 build(p) returns closed loops. Each loop is a list of segments (name, points, fine). The solid is inside the loop.
 Every shape is one wall section with a channel cut through it: intake -> pump block -> slot."""
 import numpy as np
-BASE=dict(kind="ring",Rin=76.,rt=76.,s=12.,Lm=120.,re=None,kt=3.2,an=58.,intake="front",xi=0.,gap=20.,lip=14.,ib=0.)       # ib: how far the inside wall swells into the tube halfway, minus hollows it out
+BASE=dict(kind="ring",Rin=76.,rt=76.,s=12.,Lm=120.,re=None,kt=3.2,an=58.,intake="front",xi=0.,gap=20.,lip=14.,ib=0.,ja=0.)       # ja: jet angle, degrees toward the centre line (minus = outward). ib: how far the inside wall swells into the tube halfway, minus hollows it out
 TB,TO,WP,LP=4.15,7.7,37.35,80.          # bore wall, hull shell, pump annulus height, pump block length
 LIP,TE=1.5,1.5
 def smooth(x0,r0,x1,r1,n=24):
     t=np.linspace(0,1,n);return np.c_[x0+(x1-x0)*t,r0+(r1-r0)*(3*t**2-2*t**3)]
 def ell(xc,rc,a,b,t0,t1,n=20):
     t=np.radians(np.linspace(t0,t1,n));return np.c_[xc+a*np.cos(t),rc+b*np.sin(t)]
+LA=40.          # an outward jet bends over the last 40 mm; an inward one over the whole nozzle
+lift=lambda ja:4/27*LA*float(np.tan(np.radians(max(-ja,0))))      # the lip inside the slot grows by this much, so the inner wall has room to dip before it turns outward
 STEEP=(.27,1.)                          # a tail can only close by 15 or open by 45 degrees: with no tail the outlet IS the slot ring
 def dims(p):
     """all derived sizes, shared by the mesher, the mass sum and the page (keep the JavaScript copy in step, compare.py checks it)"""
@@ -21,7 +23,7 @@ def dims(p):
     def bore_at(x,xj):
         t=np.clip((x-Lb)/max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t**2-2*t**3)-P['ib']*16*t*t*(1-t)**2
     top=lambda xj:max(bore_at(x,xj) for x in (np.linspace(xb1,xb2,9) if P['ib'] else (xb1,xb2)))
-    rs=rt+LIP;Rm=rs+s;want=P['re'] or Rm;Re=float(np.clip(want,Rm-STEEP[0]*P['Lm'],Rm+STEEP[1]*P['Lm']))
+    rs=rt+LIP+lift(P['ja']);Rm=rs+s;want=P['re'] or Rm;Re=float(np.clip(want,Rm-STEEP[0]*P['Lm'],Rm+STEEP[1]*P['Lm']))
     xj=xb2+65.
     for _ in range(6):
         Ri=top(xj)+TB;Rop=Ri+WP;Rh=max(Rop+TO,0 if P['intake']=="front" else Rin+P['lip']+6)
@@ -30,6 +32,9 @@ def dims(p):
     P['flare']=float(np.degrees(np.arctan2(Re-Rm,max(P['Lm'],1))));P['slope']=float(np.degrees(np.arctan2(Rin-rt,xj-10-Lb)))
     P['bore']=lambda x:float(bore_at(x,xj))
     return P
+def aim(P,a):
+    """tilt the end of a nozzle wall to the jet angle, both ends stay where they are"""
+    L=min(P['Lnz']-5,LA) if P['ja']<0 else P['Lnz']-5;t=np.clip((a[:,0]-P['xj'])/L+1,0,1);a[:,1]=np.minimum(a[:,1]-L*np.tan(np.radians(P['ja']))*(t**3-t**2),np.maximum(a[:,1],P['Rh']-2.2));return a
 def hull(P,x0,R0):
     """outer surface from (x0,R0) back to the tail edge"""
     xe,Rh,Re=P['xe'],P['Rh'],P['re'];xs=max(P['xb2']+10,min(P['xj'],xe-10) if Re+TE>Rh else xe-P['kt']*(Rh-Re-TE))
@@ -37,7 +42,7 @@ def hull(P,x0,R0):
     if R0>Rh+.1:a=smooth(x0,R0,max(P['xb1']+40,x0+30),Rh,16).tolist()
     tail=smooth(xs,Rh,xe,Re+TE,30)
     # never cut into the slot duct, or into the inside of the tail
-    d=smooth(P['xj']-P['Lnz']+5,P['Rop'],P['xj'],P['Rm'],30);t2=smooth(P['xj'],P['Rm'],xe,Re,24) if P['Lm']>.5 else None
+    d=aim(P,smooth(P['xj']-P['Lnz']+5,P['Rop'],P['xj'],P['Rm'],30));t2=smooth(P['xj'],P['Rm'],xe,Re,24) if P['Lm']>.5 else None
     o=np.array([P['Rop'] if x<d[0,0] else ((np.interp(x,*t2.T) if t2 is not None else 0) if x>P['xj'] else np.interp(x,*d.T)) for x in tail[:,0]])
     P['clash']=float(np.max(o+1.4-tail[:,1]));tail[:,1]=np.maximum(tail[:,1],o+1.4);tail[-1,1]=Re+TE
     return np.vstack([a,tail])
@@ -51,7 +56,7 @@ def build(p):
     inner=lambda x:Rin+lip-lip*np.sqrt(max(0,1-((x-Lb)/Lb)**2)) if x<Lb else B(x)                      # the tube's own surface
     rtip=Rin+lip;bell=ell(Lb,rtip,Lb,lip,180,270,26)                              # tip (0,rtip) -> (Lb,Rin)
     bore=np.array([[x,B(x)] for x in np.linspace(Lb,xj,30)])
-    nz_in=over(smooth(xj-P['Lnz']+5,Ri,xj,rs),lambda x:0 if x>xj-.01 else B(x));nz_out=smooth(xj-P['Lnz']+5,Rop,xj,Rm)
+    nz_in=over(aim(P,smooth(xj-P['Lnz']+5,Ri,xj,rs)),lambda x:0 if x>xj-.01 else B(x));nz_out=aim(P,smooth(xj-P['Lnz']+5,Rop,xj,Rm))
     seg=lambda n,a,f=0:L.append((n,np.asarray(a,float),f))
     def back():                                                                   # slot, pump outlet, tail: same for every intake
         seg("bore",[[xj,rt],[xj,rs]],2);seg("inside",nz_in[::-1],1);seg("inside",over(line2(nz_in[0],[xb2,Ri]) if nz_in[0,1]>Ri+.01 else [nz_in[0],[xb2,Ri]],B))

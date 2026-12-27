@@ -7,14 +7,16 @@ const mouth=q=>MOUTHS.find(m=>m.k===q.m)||MOUTHS[0],blade=q=>BLADES.find(b=>b.k=
 const share=q=>Math.round(brun(q).eff*q.mot*10)/1000,usePump=q=>M.setPump({ring:mouth(q).loss,eta:share(q),wedge:q.m==="fish"||q.m==="pier"?.15:0});
 const withPump=(q,f)=>{usePump(q);const v=f();usePump(S.pm);return v};
 /* sliders: key, group, label, min, max, step, unit, get, set. lo/hi = what the flow runs covered */
+const keepTail=(p,f)=>{const d=M.dims(p),k=d.want-d.Rm;f();p.re=M.dims({...p,re:null}).Rm+k};     // the outlet moves with the slit, so the tail keeps its opening
 const C=[
 ["Din","g1","Front opening",100,210,2,"mm wide",p=>2*(p.Rin??76),(p,v)=>p.Rin=v/2,/*R_in*/],
-["Dt","g1","Bore at the slit",100,200,2,"mm wide",p=>2*(p.rt??76),(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.rt=v/2;p.re=v/2+1.5+(p.s??12)+k},/*R_t*/],
+["Dt","g1","Bore at the slit",100,200,2,"mm wide",p=>2*(p.rt??76),(p,v)=>{keepTail(p,()=>p.rt=v/2)},/*R_t*/],
 ["Dout","g1","Outlet",130,280,2,"mm wide",p=>Math.round(2*M.dims(p).re),(p,v)=>p.re=v/2],
 ["Lm","g1","Tail behind the slit",0,400,10,"mm long",p=>p.Lm??120,(p,v)=>{const d=M.dims(p),held=Math.abs(d.want-d.re)>1,t=Math.tan(d.flare*Math.PI/180);p.Lm=v;if(!held&&d.flare<6)p.re=Math.min(140,d.Rm+(d.Lm>5?t*v:0))}],
 ["sl","g5","Slope",-8,12,.5,"",p=>+M.dims(p).slope.toFixed(2),(p,v)=>{const rt=p.rt??76;for(let i=0;i<6;i++)p.Rin=Math.min(105,Math.max(50,rt+Math.tan(v*Math.PI/180)*(M.dims(p).xj-55)))}],
 ["ib","g5","Curve",-10,20,1,"",p=>p.ib||0,(p,v)=>p.ib=v],
-["s","g2","Slit width",6,30,.5,"mm",p=>p.s??12,(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.s=v;p.re=d.rt+1.5+v+k}],
+["s","g2","Slit width",6,30,.5,"mm",p=>p.s??12,(p,v)=>{keepTail(p,()=>p.s=v)}],
+["ja","g2","Jet angle",-15,30,1,"",p=>p.ja||0,(p,v)=>keepTail(p,()=>p.ja=v)],
 ["an","g2","Nose curve, outside",20,115,5,"mm long",p=>p.an??58,(p,v)=>p.an=v],
 ["kt","g2","Tail taper, outside",2,6,.2,"× (longer is gentler)",p=>p.kt??3.2,(p,v)=>p.kt=v],
 ["gap","g3","Inlet opening",18,34,1,"mm",p=>p.gap??20,(p,v)=>p.gap=v],
@@ -37,7 +39,7 @@ function picture(P,p){
   const path=(a,g)=>a.map((q,i)=>(i?"L":"M")+X(q[0])+" "+Y(q[1],g)).join("");
   const sl=(a,g,c,w,o)=>`<path class="stream" d="${curve(a,g)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
   /* the drawn water follows the tail only as far as real water would, and always runs forward */
-  const hold=M.holds(P.flare||0),out=P.Rm+(P.re-P.Rm)*hold,wd=P.Rm-P.rs,m=(P.rs+P.Rm)/2,L=P.xe-P.xj,jet=[[P.xj-6,m],[P.xj+Math.min(14,L*.3+6),m]];if(L>30)jet.push([P.xe,out-wd*.5]);jet.push([P.xe+60,out-wd*.45],[P.xe+120,out-wd*.35]);
+  const hold=M.holds(P.flare||0),out=P.Rm+(P.re-P.Rm)*hold,wd=P.Rm-P.rs,m=(P.rs+P.Rm)/2,L=P.xe-P.xj,ta=Math.tan((P.ja||0)*Math.PI/180),jet=[[P.xj-7,m+7*ta],[P.xj+Math.min(14,L*.3+6),m-Math.min(14,L*.3+6)*ta*(ta>0?.7:.25)]];if(L>30)jet.push([P.xe,out-wd*.5]);jet.push([P.xe+60,out-wd*.45],[P.xe+120,out-wd*.35]);
   for(const g of[1,-1]){
     for(const f of[.12,.42,.72])h+=sl([[-60,P.pod?P.Rh*f:(P.Rin+18)*f],[40,P.Rin*f],...(P.ib?[[(P.xj+35)/2,P.bore((P.xj+35)/2)*f]]:[]),[P.xj,P.rt*f],[P.xe+90,out*f]],g,"#fff",1.6,.45);
     h+=sl(jet,g,"#fff",Math.max(3,wd*kk*.5),.95);
@@ -67,10 +69,11 @@ function line(id,D,xl,xt,yl,at){
 /* limits the flow runs covered */
 const LIM=/*LIM*/;
 function warn(p,c){
-  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"],["ib",d.ib,"inside curve"]];
+  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"],["ib",d.ib,"inside curve"],["ja",d.ja,"jet angle"]];
   for(const[k,v,n]of w)if(LIM[k]&&v<LIM[k][0]-.3||LIM[k]&&v>LIM[k][1]+.3)o.push(n);
   if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.05;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"Counted as if there were no tail.":"No flow run this steep yet: treat the push as a guess."}`}
   if(p.ib&&!M.knows())return"The inside curve hasn’t been run yet. The drawing and the live water show it, but the push figures leave it out.";
+  if(p.ja&&!M.knows(13))return"Angled jets haven’t been run yet. The push figures only count the narrower gap the water squeezes through, not how it mixes.";
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
   const sd=M.run(p,0,S.W,S.basis,c),q=2*sd.sT/Math.max(sd.T,1);
   if(p.intake!=="front")return`Only ${p.intake==="outside"?"two shapes have":"one shape has"} been run with the inlet here, so this is a rough guide.`;
@@ -78,11 +81,11 @@ function warn(p,c){
 }
 let busy=0;function draw(){busy=0;usePump(S.pm);
   const p=S.p,c=M.at0(p),P=M.build(p),J=pod(),j=M.at0(J),f=M.at0(first);
-  for(const q of C){const v=q[7](p),e=$(q[0]);if(+e.value!==v)e.value=v;$("o_"+q[0]).textContent=q[0]==="U"?`${fmt(v,2)} m/s, ${fmt(v*3.6,1)} km/h`:q[0]==="W"?`${v} W`:q[0]==="sl"?(Math.abs(v)<.25?"level":`${fmt(Math.abs(v),1)}°, ${v>0?"narrows":"widens"} to the slit`):q[0]==="ib"?(v?`${Math.abs(v)} mm, ${v>0?"swells in":"hollowed out"}`:"none"):q[0]==="kt"?fmt(v,1)+" "+q[6]:(q[0]==="s"?+fmt(v,1):Math.round(v))+" "+q[6]}
+  for(const q of C){const v=q[7](p),e=$(q[0]);if(+e.value!==v)e.value=v;$("o_"+q[0]).textContent=q[0]==="U"?`${fmt(v,2)} m/s, ${fmt(v*3.6,1)} km/h`:q[0]==="W"?`${v} W`:q[0]==="sl"?(Math.abs(v)<.25?"level":`${fmt(Math.abs(v),1)}°, ${v>0?"narrows":"widens"} to the slit`):q[0]==="ib"?(v?`${Math.abs(v)} mm, ${v>0?"swells in":"hollowed out"}`:"none"):q[0]==="ja"?(v?`${Math.abs(Math.round(v))}° ${v>0?"inward":"outward"}`:"straight back"):q[0]==="kt"?fmt(v,1)+" "+q[6]:(q[0]==="s"?+fmt(v,1):Math.round(v))+" "+q[6]}
   {const d=M.dims(p),w=$("n_Dout"),x=Math.abs(d.want-d.re)>1;w.hidden=!x;if(x)w.textContent=d.Lm<1?"Held at the slit’s width: with no tail there is nothing to widen. Add some tail to open it.":`Held at ${Math.round(2*d.re)} mm: the tail is too short to go to ${Math.round(2*d.want)}. Add tail to open it further.`}
   $("w_xi").hidden=p.intake!=="outside";
   for(const b of $("intake").children)b.setAttribute("aria-pressed",b.dataset.k===p.intake);for(const b of $("basis").children)b.setAttribute("aria-pressed",b.dataset.k===S.basis);
-  const same=q=>["Rin","rt","s","Lm","an","kt","gap","ib","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
+  const same=q=>["Rin","rt","s","Lm","an","kt","gap","ib","ja","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
   $("bnote").textContent=S.basis==="battery"?`What the battery supplies to six small pumps. ${fmt(M.PUMP.eta*100)}% of it reaches the water.`:"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
@@ -112,12 +115,12 @@ for(const q of C)$(q[0]).oninput=e=>{S.p=clone(S.p);if(S.p.re==null)S.p.re=M.dim
 $("intake").onclick=e=>{const k=e.target.dataset.k;if(k){S.p={...S.p,intake:k,xi:k==="outside"?Math.max(70,S.p.xi||70,(S.p.an??58)+2):k==="bore"?60:0};if(k==="outside"&&S.p.an>S.p.xi-2)S.p.an=S.p.xi-2;go()}};
 $("basis").onclick=e=>{const k=e.target.dataset.k;if(k){S.basis=k;S.W=k==="water"?130:350;go()}};
 $("pre").onclick=e=>{const i=e.target.dataset.i;if(i){S.p={...B,...PRE[i].p};go()}};
-$("copy").onclick=()=>{const d=M.dims(S.p),t=`Ring-jet: front ${2*d.Rin} mm, bore at slit ${2*d.rt} mm, outlet ${Math.round(2*d.re)} mm, tail ${d.Lm} mm, slit ${d.s} mm, nose ${d.an} mm, taper ${d.kt}, inside curve ${d.ib} mm, inlet ${d.intake} ${d.xi||""} gap ${d.gap} mm, ${S.W} W ${S.basis}\n${link()}`;navigator.clipboard.writeText(t).then(()=>$("copied").textContent="Copied, with a link that opens it",()=>$("copied").textContent=t)};
+$("copy").onclick=()=>{const d=M.dims(S.p),t=`Ring-jet: front ${2*d.Rin} mm, bore at slit ${2*d.rt} mm, outlet ${Math.round(2*d.re)} mm, tail ${d.Lm} mm, slit ${d.s} mm, nose ${d.an} mm, taper ${d.kt}, inside curve ${d.ib} mm, jet angle ${d.ja}°, inlet ${d.intake} ${d.xi||""} gap ${d.gap} mm, ${S.W} W ${S.basis}\n${link()}`;navigator.clipboard.writeText(t).then(()=>$("copied").textContent="Copied, with a link that opens it",()=>$("copied").textContent=t)};
 /* a shape in the address, so it can go from phone to computer. Anything odd in it is dropped */
-const NUM={Rin:[50,105],rt:[50,100],s:[6,30],Lm:[0,400],re:[50,150],kt:[2,6],an:[20,198],xi:[0,200],gap:[18,34],ib:[-10,20],U:[0,1.5],W:[50,600],mot:[50,90],r:[0,1]},ok=(k,v)=>typeof v==="number"&&v>=NUM[k][0]-.01&&v<=NUM[k][1]+.01;
-const tidy=o=>{const p={...B};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib"])if(ok(k,o[k]))p[k]=o[k];if(IN.some(q=>q[0]===o.intake))p.intake=o.intake;return p};
+const NUM={Rin:[50,105],rt:[50,100],s:[6,30],Lm:[0,400],re:[50,150],kt:[2,6],an:[20,198],xi:[0,200],gap:[18,34],ib:[-10,20],ja:[-15,30],U:[0,1.5],W:[50,600],mot:[50,90],r:[0,1]},ok=(k,v)=>typeof v==="number"&&v>=NUM[k][0]-.01&&v<=NUM[k][1]+.01;
+const tidy=o=>{const p={...B};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","ja"])if(ok(k,o[k]))p[k]=o[k];if(IN.some(q=>q[0]===o.intake))p.intake=o.intake;return p};
 const tidyPump=o=>{const q={m:"fish",b:"new",r:0,mot:71};if(o){if(MOUTHS.some(m=>m.k===o.m))q.m=o.m;if(BLADES.some(b=>b.k===o.b))q.b=o.b;if(o.r===1&&blade(q).runs[1])q.r=1;if(ok("mot",o.mot))q.mot=o.mot}return q};
-const link=()=>{const p={};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","intake"])if(S.p[k]!=null)p[k]=typeof S.p[k]==="number"?+S.p[k].toFixed(1):S.p[k];return location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({p,pm:S.pm,U:S.U,W:S.W,basis:S.basis}))};
+const link=()=>{const p={};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","ja","intake"])if(S.p[k]!=null)p[k]=typeof S.p[k]==="number"?+S.p[k].toFixed(1):S.p[k];return location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({p,pm:S.pm,U:S.U,W:S.W,basis:S.basis}))};
 const take=o=>{if(!o||typeof o!=="object"||!o.p||o.p.kind)return;S.p=tidy(o.p);S.pm=tidyPump(o.pm);if(ok("U",o.U))S.U=o.U;if(ok("W",o.W))S.W=o.W;if(o.basis==="water"||o.basis==="battery")S.basis=o.basis;if(VIEWS.some(v=>v[0]===o.view))S.view=o.view};
 
 /* ---- pumps: mouth, blades, speed, motor ---- */
@@ -166,7 +169,7 @@ new ResizeObserver(()=>document.documentElement.style.setProperty("--ph",$("pool
 const GOALS=[["still","Standing still"],["speed","Moving"],["all","A bit of both"],["kilo","For its weight"]];let goal="all",W0=null,before=null;
 const goals=()=>{for(const b of $("goal").children)b.setAttribute("aria-pressed",b.dataset.k===goal)};
 $("goal").innerHTML=GOALS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");goals();$("goal").onclick=e=>{const k=e.target.dataset.k;if(k){goal=k;goals()}};
-const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1),ib:r(p.ib||0,1)};o.re=r(p.re-(p.rt+p.s)+(o.rt+o.s),.5);if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
+const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1),ib:r(p.ib||0,1),ja:r(p.ja||0,1)};o.re=r(p.re-(p.rt+p.s+M.lift(p.ja))+(o.rt+o.s+M.lift(o.ja)),.5);if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
 $("find").onclick=()=>{
   if(W0){W0.terminate();W0=null;done("Stopped.");return}
   const keep=$("keep").checked?{Rin:S.p.Rin??76,rt:S.p.rt??76}:null,U=S.U||1,g=goal,src=$("model").textContent+";"+$("search").textContent+`;onmessage=e=>{const o=e.data;M.setFit(o.fit);M.setPump(o.pump);const r=SEARCH(M,{...o,tick:t=>postMessage({t})});postMessage(r)}`;
