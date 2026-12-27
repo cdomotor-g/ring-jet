@@ -1,0 +1,65 @@
+# Runs one shape through the flow simulation when the owner opens a "Flow run:" issue. The simulator page writes that issue.
+# The issue's text is read by simulator/flow/webrun.py as plain numbers only. It never reaches a shell command.
+name: Flow run
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      body:
+        description: Test only. The same text the page puts in the issue
+        required: true
+permissions: {}
+jobs:
+  run:
+    # only the owner of this repository can start one
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.id == github.repository_owner_id && startsWith(github.event.issue.title, 'Flow run:'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the numbers
+        run: python3 simulator/flow/webrun.py read "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/job.json"
+      - name: Get the flow software
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends openfoam libglu1-mesa libxft2 libxcursor1 libxinerama1 libxfixes3 libxrender1 libfontconfig1
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q --only-binary :all: gmsh==5.0.0 numpy==2.5.3 pillow==13.0.0
+      - name: Run the flow
+        run: '"$RUNNER_TEMP/py/bin/python" simulator/flow/webrun.py run "$RUNNER_TEMP/job.json" "$RUNNER_TEMP/case" "$RUNNER_TEMP/result.json"'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result
+          path: |
+            ${{ runner.temp }}/job.json
+            ${{ runner.temp }}/result.json
+          if-no-files-found: ignore
+  report:
+    needs: run
+    if: ${{ !cancelled() && needs.run.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: result
+          path: ${{ runner.temp }}/result
+      - name: Put the result on the request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 simulator/flow/webrun.py report "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/result"

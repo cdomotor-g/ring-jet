@@ -1,11 +1,13 @@
 """Learn what the quick sums miss. Reads results/runs/*.json, writes results/fit.json (used by the page) and results/table.csv.
-Gaussian-process fits at boat speeds 0.1, 1.5 and 1.0 m/s, for push and for water power. Prints a leave-one-out test: each shape predicted from all the others."""
-import json,glob,os,subprocess,csv,numpy as np
+Gaussian-process fits at boat speeds 0.1, 1.5 and 1.0 m/s, for push and for water power. Prints a leave-one-out test: each shape predicted from all the others.
+usage: fit.py [--out FILE] [--hide a,b,c]    hidden shapes stay out of the fit and are predicted at the end, as an honest test
+Tails steeper than HOLD[0] in model.js stay out of the fit too: the page treats those as part tail, part no tail, and the runs set how much (steep.py)."""
+import json,glob,os,subprocess,csv,sys,numpy as np
 from scipy.optimize import minimize
-H=os.path.dirname(os.path.abspath(__file__))+"/..";R={}
+H=os.path.dirname(os.path.abspath(__file__))+"/..";R={};arg=lambda k,d:sys.argv[sys.argv.index(k)+1] if k in sys.argv else d;OUT=arg("--out",H+"/results/fit.json");HIDE=[n for n in arg("--hide","").split(",") if n]
 for f in sorted(glob.glob(H+"/results/runs/*.json")):
     r=json.load(open(f));n,u=os.path.basename(f)[:-5].rsplit("_u",1);R.setdefault(n,{})[{"0":0,"100":1,"150":2}[u]]=r
-js="const M=require('%s/page/model.js');const S=JSON.parse(process.argv[1]);const o={};for(const k in S){const p=S[k];o[k]={i:[.1,1,1.5].map(u=>{const r=M.ideal(p,u);return[r.T,r.P]}),n:M.scale(p),f:p.kind==='pod'?0:M.feat(p),m:M.mass(p)}};console.log(JSON.stringify(o))"%H
+js="const M=require('%s/page/model.js');const S=JSON.parse(process.argv[1]);const o={};for(const k in S){const p=S[k];o[k]={i:[.1,1,1.5].map(u=>{const r=M.ideal(p,u);return[r.T,r.P]}),n:M.scale(p),f:p.kind==='pod'?0:M.feat(p),m:M.mass(p),st:p.kind?0:+(M.dims(p).flare>M.HOLD[0])}};console.log(JSON.stringify(o))"%H
 def ok(r):                                              # wobble under 12% (or 2.5 N, 6 W) and the two ways of measuring push agree within 12% (or 3.5 N)
     return abs(r['spreadT']*r['T'])<max(2.5,.12*abs(r['T'])) and abs(r['spreadP']*r['Pw'])<max(6,.12*abs(r['Pw'])) and abs(np.mean(r['hist'])-np.mean(r['histfar'][-5:]))<max(3.5,.12*abs(r['T']))
 mean=lambda r:(np.mean(r['hist']),np.mean(r['histP']))
@@ -21,7 +23,7 @@ T1=.9/1.4;mid=lambda n,k:miss(n,k,1)-miss(n,k,0)*(1-T1)-miss(n,k,2)*T1      # at
 def data(k,u):
     X,y=[],[];N=[]
     for n,d in R.items():
-        if n in SP or S[n].get("kind")=="pod" or u not in d or not ok(d[u]):continue
+        if n in SP or S[n].get("kind")=="pod" or n in HIDE or I[n]["st"] or u not in d or not ok(d[u]):continue
         if u==1 and not(0 in d and 2 in d and ok(d[0]) and ok(d[2])):continue
         X.append(I[n]['f']);y.append(mid(n,k) if u==1 else miss(n,k,u));N.append(n)
     return np.array(X),np.array(y),N
@@ -44,4 +46,11 @@ for k,nm in((0,"T"),(1,"P")):
 pn=sorted([n for n in S if S[n].get("kind")=="pod" and {0,1,2}<=set(R[n])],key=lambda n:S[n]['rn'])
 F['pod']=dict(rn=[S[n]['rn'] for n in pn],T=[[miss(n,0,0) for n in pn],[miss(n,0,2) for n in pn],[mid(n,0) for n in pn]],P=[[miss(n,1,0) for n in pn],[miss(n,1,2) for n in pn],[mid(n,1) for n in pn]])
 F['runs']=[dict(n=n,p=S[n],m=I[n]['m'],r=[[d[u]['U']]+[round(float(x),2) for x in mean(d[u])]+[int(ok(d[u]))] for u in sorted(d)]) for n,d in R.items()];F['test']=out
-json.dump(F,open(H+"/results/fit.json","w"));print("unsettled:",[r[0]+" "+str(r[2]) for r in rows if r[-1]=="no"])
+json.dump(F,open(OUT,"w"));print("unsettled:",[r[0]+" "+str(r[2]) for r in rows if r[-1]=="no"])
+
+if HIDE:                                                # water power is held, so the push is judged the way the page shows it: on 130 W in the water
+    t="const M=require('%s/page/model.js');M.setFit(require(process.argv[1]));const S=JSON.parse(process.argv[2]);console.log(JSON.stringify(Object.fromEntries(Object.entries(S).map(([k,p])=>{const c=M.at0(p);return[k,[.1,1,1.5].map(u=>{const r=M.q0(p,u,c);return[r.T,r.P,r.sT]})]}))))"%H
+    G=json.loads(subprocess.check_output(["node","-e",t,os.path.abspath(OUT),json.dumps({n:S[n] for n in HIDE})]))
+    for n in HIDE:
+        for u in sorted(R[n]):
+            T,P=mean(R[n][u]);a=G[n][u];k=lambda T,P:T*(130/max(P,1))**(2/3);print("  hidden %-8s %.1f m/s  ran %5.1f N %5.0f W   page said %5.1f N (give or take %.1f) %5.0f W   on 130 W: %5.1f, page %5.1f, off by %+.0f%%"%(n,R[n][u]["U"],T,P,a[0],2*a[2],a[1],k(T,P),k(a[0],a[1]),100*(k(a[0],a[1])/k(T,P)-1)),"" if ok(R[n][u]) else "UNSETTLED")
