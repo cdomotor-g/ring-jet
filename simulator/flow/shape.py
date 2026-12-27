@@ -2,83 +2,93 @@
 build(p) returns closed loops. Each loop is a list of segments (name, points, fine). The solid is inside the loop.
 Every shape is one wall section with a channel cut through it: intake -> pump block -> slot."""
 import numpy as np
-BASE=dict(kind="ring",Rin=76.,rt=76.,s=12.,Lm=120.,re=None,kt=3.2,an=58.,intake="front",xi=0.,gap=20.,lip=14.)
+BASE=dict(kind="ring",Rin=76.,rt=76.,s=12.,Lm=120.,re=None,kt=3.2,an=58.,intake="front",xi=0.,gap=20.,lip=14.,ib=0.)       # ib: how far the inside wall swells into the tube halfway, minus hollows it out
 TB,TO,WP,LP=4.15,7.7,37.35,80.          # bore wall, hull shell, pump annulus height, pump block length
 LIP,TE=1.5,1.5
 def smooth(x0,r0,x1,r1,n=24):
     t=np.linspace(0,1,n);return np.c_[x0+(x1-x0)*t,r0+(r1-r0)*(3*t**2-2*t**3)]
 def ell(xc,rc,a,b,t0,t1,n=20):
     t=np.radians(np.linspace(t0,t1,n));return np.c_[xc+a*np.cos(t),rc+b*np.sin(t)]
+STEEP=(.27,1.)                          # a tail can only close by 15 or open by 45 degrees: with no tail the outlet IS the slot ring
 def dims(p):
-    """all derived sizes, shared by the mesher, the mass sum and the page (keep the JavaScript copy in step)"""
+    """all derived sizes, shared by the mesher, the mass sum and the page (keep the JavaScript copy in step, compare.py checks it)"""
     q=dict(BASE);q.update({k:v for k,v in p.items() if v is not None});P=q
+    if P['intake']=="outside":P['an']=min(P['an'],max(P['xi'],20))               # the nose has to end before an inlet in the outside wall
     Lb=45.;rt,Rin,s=P['rt'],P['Rin'],P['s']
     xb1=100. if P['intake']=="front" else P['xi']+90.
     xb2=xb1+LP
-    # bore narrows smoothly from the front mouth to the slot
+    # bore narrows smoothly from the front mouth to the slot; ib swells it into the tube halfway
     def bore_at(x,xj):
-        t=np.clip((x-Lb)/max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t**2-2*t**3)
-    rs=rt+LIP;Rm=rs+s;Re=P['re'] if P.get('re') else Rm
+        t=np.clip((x-Lb)/max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t**2-2*t**3)-P['ib']*16*t*t*(1-t)**2
+    top=lambda xj:max(bore_at(x,xj) for x in (np.linspace(xb1,xb2,9) if P['ib'] else (xb1,xb2)))
+    rs=rt+LIP;Rm=rs+s;want=P['re'] or Rm;Re=float(np.clip(want,Rm-STEEP[0]*P['Lm'],Rm+STEEP[1]*P['Lm']))
     xj=xb2+65.
     for _ in range(6):
-        Ri=max(bore_at(xb1,xj),bore_at(xb2,xj))+TB;Rop=Ri+WP;Rh=Rop+TO
+        Ri=top(xj)+TB;Rop=Ri+WP;Rh=max(Rop+TO,0 if P['intake']=="front" else Rin+P['lip']+6)
         Lnz=max(65.,1.5*abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-Re-TE)+12-P['Lm']);xj=xb2+Lnz
-    P.update(Lb=Lb,xb1=xb1,xb2=xb2,xj=xj,Ri=Ri,Rop=Rop,Rh=Rh,rs=rs,Rm=Rm,re=Re,Lnz=Lnz,xe=xj+P['Lm'],te=TE)
-    P['flare']=float(np.degrees(np.arctan2(Re-Rm,max(P['Lm'],1))))
-    P['bore']=lambda x:bore_at(x,xj)
+    P.update(Lb=Lb,xb1=xb1,xb2=xb2,xj=xj,Ri=Ri,Rop=Rop,Rh=Rh,rs=rs,Rm=Rm,re=Re,Lnz=Lnz,xe=xj+P['Lm'],te=TE,want=want)
+    P['flare']=float(np.degrees(np.arctan2(Re-Rm,max(P['Lm'],1))));P['slope']=float(np.degrees(np.arctan2(Rin-rt,xj-10-Lb)))
+    P['bore']=lambda x:float(bore_at(x,xj))
     return P
 def hull(P,x0,R0):
     """outer surface from (x0,R0) back to the tail edge"""
-    xe,Rh,Re=P['xe'],P['Rh'],P['re'];xs=max(P['xb2']+10,xe-P['kt']*(Rh-Re-TE))
+    xe,Rh,Re=P['xe'],P['Rh'],P['re'];xs=max(P['xb2']+10,min(P['xj'],xe-10) if Re+TE>Rh else xe-P['kt']*(Rh-Re-TE))
     a=[[x0,R0]]
     if R0>Rh+.1:a=smooth(x0,R0,max(P['xb1']+40,x0+30),Rh,16).tolist()
     tail=smooth(xs,Rh,xe,Re+TE,30)
-    # never cut into the slot duct
-    d=smooth(P['xj']-P['Lnz']+5,P['Rop'],P['xj'],P['Rm'],30);o=np.interp(tail[:,0],d[:,0],d[:,1],left=P['Rop'],right=0)
+    # never cut into the slot duct, or into the inside of the tail
+    d=smooth(P['xj']-P['Lnz']+5,P['Rop'],P['xj'],P['Rm'],30);t2=smooth(P['xj'],P['Rm'],xe,Re,24) if P['Lm']>.5 else None
+    o=np.array([P['Rop'] if x<d[0,0] else ((np.interp(x,*t2.T) if t2 is not None else 0) if x>P['xj'] else np.interp(x,*d.T)) for x in tail[:,0]])
     P['clash']=float(np.max(o+1.4-tail[:,1]));tail[:,1]=np.maximum(tail[:,1],o+1.4);tail[-1,1]=Re+TE
     return np.vstack([a,tail])
+# walls that would touch are moved apart: keep points at least g above (or below) another surface
+def over(a,f,g=LIP):return np.array([[x,max(r,f(x)+g)] for x,r in np.asarray(a,float)])
+def under(a,f,g=LIP):return np.array([[x,min(r,f(x)-g)] for x,r in np.asarray(a,float)])
+def line2(a,b,n=14):return np.c_[np.linspace(a[0],b[0],n),np.linspace(a[1],b[1],n)]
 def build(p):
     P=dims(p);L=[]
-    Lb,Rin,rt,rs,Rm,Re,Ri,Rop,Rh,xb1,xb2,xj,xe=(P[k] for k in"Lb Rin rt rs Rm re Ri Rop Rh xb1 xb2 xj xe".split())
-    rtip=Rin+P['lip'];bell=ell(Lb,rtip,Lb,P['lip'],180,270,26)                     # tip (0,rtip) -> (Lb,Rin)
-    bx=np.linspace(Lb,xj,30);bore=np.c_[bx,[P['bore'](x) for x in bx]]
-    nz_in=np.vstack([smooth(xj-P['Lnz']+5,Ri,xj,rs),]);nz_out=smooth(xj-P['Lnz']+5,Rop,xj,Rm)
-    tailin=smooth(xj,Rm,xe,Re,24) if P['Lm']>.5 else None
+    Lb,Rin,rt,rs,Rm,Re,Ri,Rop,Rh,xb1,xb2,xj,xe=(P[k] for k in"Lb Rin rt rs Rm re Ri Rop Rh xb1 xb2 xj xe".split());B=P['bore'];lip=P['lip']
+    inner=lambda x:Rin+lip-lip*np.sqrt(max(0,1-((x-Lb)/Lb)**2)) if x<Lb else B(x)                      # the tube's own surface
+    rtip=Rin+lip;bell=ell(Lb,rtip,Lb,lip,180,270,26)                              # tip (0,rtip) -> (Lb,Rin)
+    bore=np.array([[x,B(x)] for x in np.linspace(Lb,xj,30)])
+    nz_in=over(smooth(xj-P['Lnz']+5,Ri,xj,rs),lambda x:0 if x>xj-.01 else B(x));nz_out=smooth(xj-P['Lnz']+5,Rop,xj,Rm)
     seg=lambda n,a,f=0:L.append((n,np.asarray(a,float),f))
     def back():                                                                   # slot, pump outlet, tail: same for every intake
-        seg("bore",[[xj,rt],[xj,rs]],2);seg("inside",nz_in[::-1],1);seg("inside",[nz_in[0],[xb2,Ri]])
+        seg("bore",[[xj,rt],[xj,rs]],2);seg("inside",nz_in[::-1],1);seg("inside",over(line2(nz_in[0],[xb2,Ri]) if nz_in[0,1]>Ri+.01 else [nz_in[0],[xb2,Ri]],B))
         seg("jet",[[xb2,Ri],[xb2,Rop]]);seg("inside",[[xb2,Rop],nz_out[0]]);seg("inside",nz_out,1)
-        if tailin is not None:seg("bore",tailin,1)
+        if P['Lm']>.5:seg("bore",smooth(xj,Rm,xe,Re,24),1)
         seg("bore",[[xe,Re],[xe,Re+TE]],2)
     if P['intake']=="front":
         rin=rtip+4.;rout=rin+P['gap'];xf=62.;rct=rout+5
         xn=2+P['an'];Rf=max(Rh,rct+6)
-        seg("inside",np.vstack([smooth(12.,rin,xf,Ri)[::-1],ell(12.,rtip,12.,4.,90,180,12)[1:]]))
+        seg("inside",np.vstack([over(smooth(12.,rin,xf,Ri),inner)[::-1],ell(12.,rtip,12.,4.,90,180,12)[1:]]))
         seg("bore",bell);seg("bore",bore);back()
-        h=hull(P,xn,Rf);seg("outside",h[::-1])
+        seg("outside",hull(P,xn,Rf)[::-1])
         seg("outside",ell(xn,rct,xn-2,Rf-rct,90,180,26));seg("inside",ell(14.,rct,12.,5.,180,270,12))
-        o=smooth(14.,rout,xf,Rop);seg("inside",o);seg("inside",[o[-1],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);seg("inside",[[xb1,Ri],[xf,Ri]])
+        o=smooth(14.,rout,xf,Rop);seg("inside",o);seg("inside",[o[-1],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]])
+        seg("inside",over(line2([xb1,Ri],[xf,Ri]),inner) if B(xf)+LIP>Ri else [[xb1,Ri],[xf,Ri]])
         P['mouth']=(1.,(rtip+4+rout)/2)
     else:
+        def fit(a,ok):                                                            # no room for that opening: take the widest that fits
+            m=int(np.argmax(a[:,0]>xb1-22));k=np.nonzero(ok)[0];return min(int(k[0]),m) if len(k) else m
         nose=ell(P['an'],rtip,P['an'],Rh-rtip,90,180,26);xi=P['xi']
         if P['intake']=="outside":
-            assert xi>=P['an']-1
-            ramp=smooth(xi,Rh,xb1-6,Ri,40);lipR=Rh-4.5;k=np.argmax(ramp[:,1]<lipR-P['gap']);xl=ramp[k,0]
+            ramp=over(smooth(xi,Rh,xb1-6,Ri,40),inner,LIP+1);lr=Rh-4.5;k=fit(ramp,ramp[:,1]<lr-P['gap']);xl=ramp[k,0]
             seg("inside",[[xb1,Ri],ramp[-1]]);seg("inside",ramp[::-1])
             if xi>P['an']+1:seg("outside",[[xi,Rh],[P['an'],Rh]])
             seg("outside",nose);seg("bore",bell);seg("bore",bore);back()
-            h=hull(P,xl+26,Rh);seg("outside",h[::-1])
-            seg("outside",ell(xl+26,lipR,26,Rh-lipR,90,180,14));seg("inside",ell(xl+12,lipR,12,lipR-Rop,180,270,10))
+            seg("outside",hull(P,xl+26,Rh)[::-1])
+            seg("outside",ell(xl+26,lr,26,Rh-lr,90,180,14));seg("inside",ell(xl+12,lr,12,lr-Rop,180,270,10))
             seg("inside",[[xl+12,Rop],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]])
-            P['mouth']=(xl,(lipR+ramp[k,1])/2)
+            P['mouth']=(xl,(lr+ramp[k,1])/2)
         else:                                                                     # intake inside the bore, ahead of the slot
-            b0=float(P['bore'](xi));ramp=smooth(xi,b0,xb1-6,Rop,40)
-            bl=lambda x:float(P['bore'](x));lr=b0+2.4;k=np.argmax(ramp[:,1]>lr+P['gap']);xl=ramp[k,0]
-            seg("inside",[[xb1,Ri],[xl+14,Ri]]);seg("inside",ell(xl+14,lr,14,Ri-lr,90,180,10));seg("bore",ell(xl+22,lr,22,lr-bl(xl+22),180,270,14))
-            x2=np.linspace(xl+22,xj,26);seg("bore",np.c_[x2,[bl(x) for x in x2]]);back()
-            h=hull(P,P['an'],Rh);seg("outside",h[::-1]);seg("outside",nose);seg("bore",bell)
-            if xi>Lb+1:
-                x1=np.linspace(Lb,xi,12);seg("bore",np.c_[x1,[bl(x) for x in x1]])
+            ramp=smooth(xi,B(xi),xb1-6,Rop,40);l0=B(xi)+2.4;k=fit(ramp,ramp[:,1]>l0+P['gap']);xl=ramp[k,0];lr=max(l0,B(xl+22)+2.4)
+            up=lambda x:float(np.interp(min(x,xb1-6),*ramp.T));keep=lambda a:over(over(under(a,up,P['gap']*.6),B),lambda x:lr,0)
+            tp=max(Ri,lr+1.7);A=[[xb1,Ri],[xl+14,tp]];A2=keep(line2(*A))
+            seg("inside",A2 if np.any(np.abs(A2[:,1]-Ri)>.01) else A);seg("inside",keep(ell(xl+14,lr,14,tp-lr,90,180,10)));seg("bore",ell(xl+22,lr,22,lr-B(xl+22),180,270,14))
+            seg("bore",[[x,B(x)] for x in np.linspace(xl+22,xj,26)]);back()
+            seg("outside",hull(P,P['an'],Rh)[::-1]);seg("outside",nose);seg("bore",bell)
+            if xi>Lb+1:seg("bore",[[x,B(x)] for x in np.linspace(Lb,xi,12)])
             seg("inside",ramp);seg("inside",[ramp[-1],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]])
             P['mouth']=(xl,(lr+ramp[k,1])/2)
     P['loops']=[L];P['dir']=1;return P

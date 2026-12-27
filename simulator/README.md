@@ -2,8 +2,10 @@
 
 Try shapes for the ring-jet motor and see push, push at speed and push per kilo, always against a plain jet on the same power.
 
-- **`ring-jet-simulator.html`** the finished page: download it and open it in any browser.
-- **`page/`** the source of that page. `python3 mkcontent.py && python3 build.py ring-jet-simulator.html` makes one file that opens in any browser. `node best.js 350 battery` searches for the best shapes.
+Live at https://cdomotor-g.github.io/ring-jet/
+
+- **`ring-jet-simulator.html`** the finished page, one file that opens in any browser.
+- **`page/`** the source of that page. In that folder, `python3 mkcontent.py && python3 build.py ../ring-jet-simulator.html` makes it. `node best.js 350 battery` searches for the best shapes.
 - **`flow/`** the flow runs: 2D slices through a round motor, and 3D checks with six separate pumps.
 - **`pumps/`** the pump runs in 3D: mouth shapes, the full six-pump ring, plain jets with the same mouth, and spinning blades.
 - **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures, `pumps/` the pump runs.
@@ -11,7 +13,7 @@ Try shapes for the ring-jet motor and see push, push at speed and push per kilo,
 
 ## How it works
 
-1. `flow/shape.py` draws the motor from ten numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening and inlet distance back.
+1. `flow/shape.py` draws the motor from eleven numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back and inside curve. `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (300 random shapes, no difference).
 2. `flow/solve.py` meshes it (gmsh) and runs the water flow (OpenFOAM 1912, k-omega SST, 5 degree wedge). The pump is a block of water pushed so that 17.7 L/s goes through. Push is measured twice, on the walls and from the wake far behind, and the two must agree.
 3. `flow/batch.py` runs a list of shapes four at a time. `flow/extend.py` gives slow ones more time.
 4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn.
@@ -83,6 +85,23 @@ A run with twice the cells gave 63.7% against 64.5%. The lowest pressure stays f
 With plain blunt mouths, push at the same flow matched the 2D runs within 6%, but the mouths wasted 94 to 128 W against 46.7 W assumed. 3D runs need `grad(p) Gauss linear` (set in `solve3d.py`). A limited pressure slope loses push at the pump edges.
 
 Twelve runs never settled. They are marked in `table.csv` and not used.
+
+## What is on the page
+
+| Part | File | What to know |
+|---|---|---|
+| Push figures | `model.js` | A quick sum plus a correction learned from the flow runs |
+| Best-shape finder | `search.js` | Tries about 3,000 shapes in the background. It only looks at shapes the runs cover |
+| Live water | `water.js` | A rough picture that works itself out in the browser. No push figure uses it. It holds back the water that would run backwards at the edges so the picture stays steady |
+| 3D view | `v3d.js` | Drawn without WebGL, so it opens on any phone |
+| Saved shapes | `app.js` | Kept in that browser only. A copied link carries the shape |
+| Shape download | `app.js` | A solid look-alike (STL) with no pumps or passages in it |
+
+**Inside slope and curve.** The slope is set by the front opening, the bore and the length between them, so it moves the front opening too. The curve swells or hollows the wall halfway. No curved wall has been run yet, so the page draws the curve, warns, and leaves it out of the push figures.
+
+**Steep tails.** A tail can close by at most 15 degrees and open by at most 45, so with no tail the outlet is the slit's own width. The jet starts to let go of the wall at about 4.5 degrees a side and has fully let go by 15, and then the wide outlet stops helping. The page used to count the full outlet there and read about twice too high. The rule comes from published figures for flared outlets, not from our own runs, so the page shows a wider "give or take" for steep tails.
+
+**Pump mouths left off.** The plain blunt hole isn't offered: it wasted 457 W on one pump alone but 94 to 128 W in the full ring, so its figure can't be trusted.
 
 ## Same power, two ways
 
