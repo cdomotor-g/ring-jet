@@ -1,14 +1,8 @@
-/* 3D view of the shape on the sliders: the cross-section spun round its centre line. Small and self-contained, draws only when something changes. */
+/* 3D view of the shape on the sliders: the cross-section spun round its centre line. Small and self-contained, draws only when something changes.
+   It fills the picture itself, point by point with a depth check, so it needs no graphics chip and looks the same in every browser. */
 const V3D=cv=>{
-  const gl=cv.getContext&&cv.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return null;
-  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};let pr,loc,buf;
-  const init=()=>{pr=gl.createProgram();
-    gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec3 p,n;uniform mat4 m;uniform mat3 r;varying vec3 N,V;uniform vec3 c;uniform float d;void main(){N=r*n;V=vec3(0.,0.,d)-r*(p-c);gl_Position=m*vec4(p,1.);}"));
-    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 N,V;uniform vec3 k;uniform float g;void main(){vec3 n=normalize(N),v=normalize(V);float f=dot(n,v);if(f<0.){n=-n;f=-f;}float l=.42+.5*max(dot(n,normalize(vec3(-.35,.8,.55))),0.)+.18*max(dot(n,normalize(vec3(.7,-.2,.5))),0.);vec3 h=normalize(v+normalize(vec3(-.35,.8,.55)));float s=.22*pow(max(dot(n,h),0.),40.);float a=g>0.?.1+.55*pow(1.-f,2.):1.;gl_FragColor=vec4((k*l+s)*a,a);}"));
-    gl.linkProgram(pr);loc={p:gl.getAttribLocation(pr,"p"),n:gl.getAttribLocation(pr,"n")};for(const u of["m","r","c","d","k","g"])loc[u+"_"]=gl.getUniformLocation(pr,u);buf={};key=""};
-  let key="",P=null,mode="cut",yaw=.62,pit=.36,zoom=1,part={};init();
-  cv.addEventListener("webglcontextlost",e=>e.preventDefault());cv.addEventListener("webglcontextrestored",()=>{init();P&&(mesh(),draw())});
-  const put=(id,v,i)=>{const b=buf[id]??={v:gl.createBuffer(),i:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(i),gl.DYNAMIC_DRAW);part[id]=i.length};
+  const cx=cv.getContext("2d");let key="",P=null,mode="cut",yaw=.62,pit=.36,zoom=1,part={},im=null,Z=null,C=null,quick=0;
+  const put=(id,v,i)=>part[id]=i.length?{v:new Float32Array(v),i:new Uint32Array(i)}:null;
   /* angle 0 is up; the cut takes out a third, facing the viewer */
   const CUT=[Math.PI/6,Math.PI/6+2*Math.PI/3],at=(x,r,t)=>[x,r*Math.cos(t),r*Math.sin(t)];
   function mesh(){
@@ -19,7 +13,7 @@ const V3D=cv=>{
       for(let i=0;i<n-1;i++)for(let k=0;k<N;k++){const a=n0+i*(N+1)+k,b=a+N+1;ix.push(a,b,b+1,a,b+1,a+1)}n0+=n*(N+1)}
     put("body",v,ix);
     if(mode==="cut"){const q=P.loops[0].flatMap(s=>s[1]).filter((u,i,a)=>{const w=a[(i+a.length-1)%a.length];return Math.hypot(u[0]-w[0],u[1]-w[1])>.02}),T=ears(q),cv=[],ci=[];
-      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}put("cap",cv,ci)}else part.cap=0;
+      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}put("cap",cv,ci)}else part.cap=null;
     /* six pumps between the walls. In the cut view the one in the missing piece goes too */
     const pv=[],pi=[],rm=(P.Ri+P.Rop)/2,rr=(P.Rop-P.Ri)/2*.96,M=28,x0=P.xb1-.6,x1=P.xb2+.6;
     for(let j=0;j<6;j++){const t=Math.PI/6+j*Math.PI/3;if(mode==="cut"&&t>CUT[0]+.1&&t<CUT[1]-.1)continue;const c=at(0,rm,t);
@@ -34,17 +28,27 @@ const V3D=cv=>{
       if(ok){T.push(I[(i+m-1)%m],I[i%m],I[(i+1)%m]);I.splice(i%m,1);miss=0;i=(i+I.length-1)%I.length}else{i=(i+1)%m;miss++}}
     if(I.length===3)T.push(...I);return T;
   }
-  function draw(){
-    if(!P)return;const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const L1=[-.355,.812,.558],L2=[.793,-.227,.566];/* two lamps */
+  function fill(g,k,glass,R,D,ax,ay,W,H,mid){
+    const n=g.v.length/6,S=new Float32Array(n*7),v=g.v;
+    for(let i=0;i<n;i++){const x=v[i*6]-mid,y=v[i*6+1],z=v[i*6+2],a=v[i*6+3],b=v[i*6+4],c=v[i*6+5],X=R[0]*x+R[3]*y+R[6]*z,Y=R[1]*x+R[4]*y+R[7]*z,q=D-(R[2]*x+R[5]*y+R[8]*z);
+      let nx=R[0]*a+R[3]*b+R[6]*c,ny=R[1]*a+R[4]*b+R[7]*c,nz=R[2]*a+R[5]*b+R[8]*c;const l=Math.hypot(X,Y,q)||1,vx=-X/l,vy=-Y/l,vz=q/l;let f=nx*vx+ny*vy+nz*vz;if(f<0){nx=-nx;ny=-ny;nz=-nz;f=-f}
+      const lit=.42+.5*Math.max(nx*L1[0]+ny*L1[1]+nz*L1[2],0)+.18*Math.max(nx*L2[0]+ny*L2[1]+nz*L2[2],0),hx=vx+L1[0],hy=vy+L1[1],hz=vz+L1[2],hl=Math.hypot(hx,hy,hz)||1,s=.22*Math.max((nx*hx+ny*hy+nz*hz)/hl,0)**40,al=glass?.1+.55*(1-Math.min(f,1))**2:1,o=i*7;
+      S[o]=W/2+X/q*ax;S[o+1]=H/2-Y/q*ay;S[o+2]=q>D*.05?1/q:-1;for(let j=0;j<3;j++)S[o+3+j]=Math.min(1,k[j]*lit+s)*255*al;S[o+6]=al}
+    const I=g.i;for(let t=0;t<I.length;t+=3){const a=I[t]*7,b=I[t+1]*7,c=I[t+2]*7;if(S[a+2]<0||S[b+2]<0||S[c+2]<0)continue;
+      const x0=S[a],y0=S[a+1],x1=S[b]-x0,y1=S[b+1]-y0,x2=S[c]-x0,y2=S[c+1]-y0,ar=x1*y2-x2*y1;if(Math.abs(ar)<1e-6)continue;
+      const X0=Math.max(0,Math.ceil(Math.min(0,x1,x2)+x0-.5)),X1=Math.min(W-1,Math.floor(Math.max(0,x1,x2)+x0-.5)),Y0=Math.max(0,Math.ceil(Math.min(0,y1,y2)+y0-.5)),Y1=Math.min(H-1,Math.floor(Math.max(0,y1,y2)+y0-.5));
+      for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const px=x+.5-x0,py=y+.5-y0,u=(px*y2-x2*py)/ar,w=(x1*py-px*y1)/ar;if(u<0||w<0||u+w>1)continue;const p=y*W+x,m=1-u-w,z=S[a+2]*m+S[b+2]*u+S[c+2]*w;if(z<=Z[p])continue;
+        const q=p*4;if(glass){const al=S[a+6]*m+S[b+6]*u+S[c+6]*w;for(let j=0;j<3;j++)C[q+j]=S[a+3+j]*m+S[b+3+j]*u+S[c+3+j]*w+C[q+j]*(1-al);C[q+3]=al+C[q+3]*(1-al)}
+        else{Z[p]=z;for(let j=0;j<3;j++)C[q+j]=S[a+3+j]*m+S[b+3+j]*u+S[c+3+j]*w;C[q+3]=1}}}
+  }
+  /* coarser while it moves, sharp once it stops */
+  function draw(sharp){
+    if(!P)return;clearTimeout(quick);if(!sharp)quick=setTimeout(()=>draw(1),140);const dpr=Math.min(devicePixelRatio||1,2)*(sharp?1:.55),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H||!im){cv.width=W;cv.height=H;im=cx.createImageData(W,H);Z=new Float32Array(W*H);C=new Float32Array(W*H*4)}
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),R=[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy],as=W/H,f=2.6,
-      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,cx=P.xe/2,zn=D*.05,zf=D*4+P.xe,A=(zf+zn)/(zn-zf),B=2*zf*zn/(zn-zf);
-    /* view = R*(p-c) moved back by D; projection f/aspect, f */
-    const m=[];for(let c=0;c<3;c++){const x=R[c*3],y=R[c*3+1],z=R[c*3+2];m.push(x*f/as,y*f,z*A,-z)}const tx=-R[0]*cx,ty=-R[1]*cx,tz=-R[2]*cx-D;m.push(tx*f/as,ty*f,tz*A+B,-tz);
-    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniformMatrix4fv(loc.m_,false,m);gl.uniformMatrix3fv(loc.r_,false,R);gl.uniform3f(loc.c_,cx,0,0);gl.uniform1f(loc.d_,D);
-    const go=(id,k,g)=>{if(!part[id])return;gl.bindBuffer(gl.ARRAY_BUFFER,buf[id].v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf[id].i);for(const[a,o]of[[loc.p,0],[loc.n,12]]){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,o)}gl.uniform3f(loc.k_,...k);gl.uniform1f(loc.g_,g);gl.drawElements(gl.TRIANGLES,part[id],gl.UNSIGNED_SHORT,0)};
-    gl.disable(gl.BLEND);gl.depthMask(true);go("pump",[.98,.46,.16],0);
-    if(mode==="glass"){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);go("body",[.95,.99,1],1);gl.depthMask(true)}
-    else{go("body",[.93,.96,.97],0);go("cap",[.55,.72,.8],0)}
+      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,go=(id,k,g)=>part[id]&&fill(part[id],k,g,R,D,f/as*W/2,f*H/2,W,H,P.xe/2);
+    Z.fill(0);C.fill(0);go("pump",[.98,.46,.16],0);if(mode==="glass")go("body",[.95,.99,1],1);else{go("body",[.93,.96,.97],0);go("cap",[.55,.72,.8],0)}
+    const o=im.data;for(let i=0;i<o.length;i+=4){const a=C[i+3];if(a>0){o[i]=C[i]/a;o[i+1]=C[i+1]/a;o[i+2]=C[i+2]/a;o[i+3]=a*255}else o[i+3]=0}cx.putImageData(im,0,0);
   }
   /* one finger or mouse spins, two fingers or wheel (in the big view) zoom, arrow keys spin */
   const pt=new Map;let gap=0;const lim=()=>{pit=Math.max(-1.5,Math.min(1.5,pit));zoom=Math.max(.6,Math.min(5,zoom))};let q=0;const ask=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;draw()})};

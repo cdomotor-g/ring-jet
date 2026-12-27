@@ -1,7 +1,7 @@
 /* Shape + quick sums behind the sliders. Used by the page and, through node, by fit.py.
    dims/build mirror ../flow/shape.py. Lengths in mm, everything else in SI units. */
 const M = (() => {
-  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14};
+  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14,ib:0};        // ib: how far the inside wall swells into the tube halfway (mm), minus hollows it out
   const TB=4.15,TO=7.7,WP=37.35,LP=80,LIP=1.5,TE=1.5,RHO=1000,Q0=.0177;
   const STEEP=[.27,1];                                    // a tail can only close by 15 or open by 45 degrees: with no tail the outlet IS the slit ring
   const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
@@ -12,12 +12,12 @@ const M = (() => {
     const P={...BASE};for(const k in p)if(p[k]!=null)P[k]=p[k];
     if(P.intake==="outside")P.an=Math.min(P.an,Math.max(P.xi,20));      // the nose has to end before an inlet in the outside wall
     const Lb=45,{rt,Rin,s}=P,xb1=P.intake==="front"?100:P.xi+90,xb2=xb1+LP;
-    const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)};
-    const rs=rt+LIP,Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
-    for(let i=0;i<6;i++){Ri=Math.max(boreAt(xb1,xj),boreAt(xb2,xj))+TB;Rop=Ri+WP;Rh=Rop+TO;
+    const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)-P.ib*16*t*t*(1-t)*(1-t)};
+    const top=xj=>P.ib?Math.max(...lin(xb1,xb2,9).map(x=>boreAt(x,xj))):Math.max(boreAt(xb1,xj),boreAt(xb2,xj)),rs=rt+LIP,Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
+    for(let i=0;i<6;i++){Ri=top(xj)+TB;Rop=Ri+WP;Rh=Math.max(Rop+TO,P.intake==="front"?0:Rin+P.lip+6);
       Lnz=Math.max(65,1.5*Math.abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-re-TE)+12-P.Lm);xj=xb2+Lnz}
     Object.assign(P,{Lb,xb1,xb2,xj,Ri,Rop,Rh,rs,Rm,re,Lnz,xe:xj+P.Lm,want,Rx:Math.max(Rh,re+TE)});
-    P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);return P;
+    P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);P.slope=Math.atan2(Rin-rt,xj-10-Lb)*180/Math.PI;return P;
   }
   const interp=(x,A)=>{let i=1;while(i<A.length-1&&A[i][0]<x)i++;const[a,b]=[A[i-1],A[i]];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)};
   function hull(P,x0,R0){
@@ -96,9 +96,9 @@ const M = (() => {
     return{w,a:{...p,re:d.Rm+Math.tan(f*Math.PI/180)*d.Lm},b:{...p,Lm:0,re:d.Rm},rim:Math.PI*(Math.max((d.re+TE)**2-d.Rh**2,0)*.8+(1-w)*(d.re**2-d.Rm**2)*.2)/1e6}};
   /* jet momentum (N) and jet power (W) at Q0: the units the corrections are learned in */
   const scale=p=>{const A=p.kind==="pod"?Math.PI*(p.rn/1e3)**2:(d=>Math.PI*(d.Rm**2-d.rs**2)/1e6)(dims(p)),V=Q0/A;return[RHO*Q0*V,RHO*Q0*V*V/2]};
-  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0]};
+  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0,d.ib/8]};
   /* prediction at flow Q0: ideal + learned correction, with spread */
-  function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<x.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
+  function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<w.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
     let mu=G.m,v=1;for(let i=0;i<k.length;i++)mu+=k[i]*G.a[i];for(let i=0;i<k.length;i++){let t=0;for(let j=0;j<k.length;j++)t+=G.Ki[i][j]*k[j];v-=k[i]*t}
     return[mu,G.sd*Math.sqrt(Math.max(v,0)),Math.max(...k)]}
   const raw=p=>{const x=feat(p);return{T:FIT.T.map(G=>gp(G,x)),P:FIT.P.map(G=>gp(G,x))}};
@@ -126,7 +126,8 @@ const M = (() => {
     let a=.004,b=.06;for(let i=0;i<36;i++){const m=(a+b)/2;need(m)<W?a=m:b=m}
     const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:lossOf(p));return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
   }
+  const knows=()=>FIT.T[0].w.length>11;                     // has the inside curve been run yet?
   const near=p=>Math.max(at0(p).T[0][2]);
-  return{HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near};
+  return{HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
 })();
 if(typeof module!=="undefined")module.exports=M;

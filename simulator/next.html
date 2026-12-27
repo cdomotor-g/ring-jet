@@ -54,7 +54,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .vbar{display:flex;gap:6px;padding-top:8px}.vbar #view{display:flex;gap:6px;flex:1}.vbar button{min-height:38px;padding:4px 12px;font-size:14.5px;background:var(--pool2);color:#fff;border-color:transparent}.vbar button[aria-pressed=true]{background:#fff;color:#0c2129}.vbar #big{margin-left:auto}#view[hidden],#pic[hidden]{display:none}
 .stage{position:relative}#vnote{font-size:12.5px;line-height:1.3;margin:0;color:#fff;max-width:none}#vnote:empty{display:none}
 .stage canvas{display:block;width:100%;aspect-ratio:400/212;touch-action:pan-y;cursor:grab;border-radius:8px}.stage canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px}[hidden]{display:none!important}
-.over{position:absolute;left:0;bottom:4px;display:flex;gap:5px}.over button{min-height:36px;padding:3px 10px;font-size:13.5px;background:#06303ecc;color:#fff;border-color:transparent}.over button[aria-pressed=true]{background:#fff;color:#0c2129}
+.under{display:flex;gap:6px;padding-top:6px}.under button{min-height:36px;padding:3px 12px;font-size:13.5px;background:var(--pool2);color:#fff;border-color:transparent}.under button[aria-pressed=true]{background:#fff;color:#0c2129}
 #wat{cursor:crosshair}.big .stage canvas{aspect-ratio:auto;height:min(62dvh,100vw);touch-action:none}
 .pool.big{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center}.pool.big .wrap{width:100%;max-width:none}.lock{overflow:hidden}
 @media(max-height:480px){.pool:not(.big){position:static}[id^=s-]{scroll-margin-top:14px}}
@@ -74,8 +74,8 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
 <div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
-<div id="vw" hidden><canvas id="wat" role="img" aria-label="Live moving water round your shape. A rough picture."></canvas><div class="over" id="mw" role="group" aria-label="Which one to watch"></div></div>
-<div id="v3" hidden><canvas id="gl" tabindex="0" role="img" aria-label="3D view of your shape. Drag to spin it."></canvas><div class="over" id="m3" role="group" aria-label="3D style"></div></div></div><p id="vnote"></p></div>
+<div id="vw" hidden><canvas id="wat" role="img" aria-label="Live moving water round your shape. A rough picture."></canvas><div class="under" id="mw" role="group" aria-label="Which one to watch"></div></div>
+<div id="v3" hidden><canvas id="gl" tabindex="0" role="img" aria-label="3D view of your shape. Drag to spin it."></canvas><div class="under" id="m3" role="group" aria-label="3D style"></div></div></div><p id="vnote"></p></div>
 <div class="nums" aria-live="polite">
 <div><span id="l1">Push, standing still</span><b id="n1"></b><i id="c1"></i></div>
 <div><span id="l2">Push at speed</span><b id="n2"></b><i id="c2"></i></div>
@@ -88,7 +88,8 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <label class="check"><input type="checkbox" id="keep">Keep my front opening and bore</label>
 <button id="find" class="go">Find it</button><progress id="prog" max="1" value="0" hidden></progress><p id="fres" role="status" style="margin-top:10px"></p></div>
 <fieldset id="s-shape"><legend>Tube</legend><div id="g1"></div></fieldset>
-<fieldset><legend>Slit and curves</legend><div id="g2"></div></fieldset>
+<fieldset><legend>Inside surface</legend><div id="g5"></div></fieldset>
+<fieldset><legend>Slit and outside curves</legend><div id="g2"></div></fieldset>
 <fieldset><legend>Where the pumps draw water</legend><div class="seg" id="intake"></div><div id="g3"></div></fieldset>
 <fieldset id="s-pump"><legend>Pumps</legend><p class="dim" id="poff" hidden><small>These only count on battery power. Switch below.</small></p><div id="gp"><h3>Pump mouth</h3><p class="dim" style="margin:0"><small>The bar is the power lost in the passages.</small></p><div class="opts" id="mouths"></div><p class="dim"><small id="mnote"></small></p>
 <h3>Blades</h3><div class="seg" id="blades"></div><div class="seg" id="rpm"></div><p class="dim"><small id="rnote"></small></p>
@@ -116,7 +117,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <script id="model">/* Shape + quick sums behind the sliders. Used by the page and, through node, by fit.py.
    dims/build mirror ../flow/shape.py. Lengths in mm, everything else in SI units. */
 const M = (() => {
-  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14};
+  const BASE = {kind:"ring",Rin:76,rt:76,s:12,Lm:120,re:null,kt:3.2,an:58,intake:"front",xi:0,gap:20,lip:14,ib:0};        // ib: how far the inside wall swells into the tube halfway (mm), minus hollows it out
   const TB=4.15,TO=7.7,WP=37.35,LP=80,LIP=1.5,TE=1.5,RHO=1000,Q0=.0177;
   const STEEP=[.27,1];                                    // a tail can only close by 15 or open by 45 degrees: with no tail the outlet IS the slit ring
   const lin=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
@@ -127,12 +128,12 @@ const M = (() => {
     const P={...BASE};for(const k in p)if(p[k]!=null)P[k]=p[k];
     if(P.intake==="outside")P.an=Math.min(P.an,Math.max(P.xi,20));      // the nose has to end before an inlet in the outside wall
     const Lb=45,{rt,Rin,s}=P,xb1=P.intake==="front"?100:P.xi+90,xb2=xb1+LP;
-    const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)};
-    const rs=rt+LIP,Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
-    for(let i=0;i<6;i++){Ri=Math.max(boreAt(xb1,xj),boreAt(xb2,xj))+TB;Rop=Ri+WP;Rh=Rop+TO;
+    const boreAt=(x,xj)=>{const t=clip((x-Lb)/Math.max(xj-10-Lb,1),0,1);return Rin+(rt-Rin)*(3*t*t-2*t*t*t)-P.ib*16*t*t*(1-t)*(1-t)};
+    const top=xj=>P.ib?Math.max(...lin(xb1,xb2,9).map(x=>boreAt(x,xj))):Math.max(boreAt(xb1,xj),boreAt(xb2,xj)),rs=rt+LIP,Rm=rs+s,want=P.re||Rm,re=clip(want,Rm-STEEP[0]*P.Lm,Rm+STEEP[1]*P.Lm);let xj=xb2+65,Ri,Rop,Rh,Lnz;
+    for(let i=0;i<6;i++){Ri=top(xj)+TB;Rop=Ri+WP;Rh=Math.max(Rop+TO,P.intake==="front"?0:Rin+P.lip+6);
       Lnz=Math.max(65,1.5*Math.abs(Ri-rs),1.5*(Rop-Rm),1.9*(Rh-re-TE)+12-P.Lm);xj=xb2+Lnz}
     Object.assign(P,{Lb,xb1,xb2,xj,Ri,Rop,Rh,rs,Rm,re,Lnz,xe:xj+P.Lm,want,Rx:Math.max(Rh,re+TE)});
-    P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);return P;
+    P.flare=Math.atan2(re-Rm,Math.max(P.Lm,1))*180/Math.PI;P.bore=x=>boreAt(x,xj);P.slope=Math.atan2(Rin-rt,xj-10-Lb)*180/Math.PI;return P;
   }
   const interp=(x,A)=>{let i=1;while(i<A.length-1&&A[i][0]<x)i++;const[a,b]=[A[i-1],A[i]];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]||1)};
   function hull(P,x0,R0){
@@ -211,9 +212,9 @@ const M = (() => {
     return{w,a:{...p,re:d.Rm+Math.tan(f*Math.PI/180)*d.Lm},b:{...p,Lm:0,re:d.Rm},rim:Math.PI*(Math.max((d.re+TE)**2-d.Rh**2,0)*.8+(1-w)*(d.re**2-d.Rm**2)*.2)/1e6}};
   /* jet momentum (N) and jet power (W) at Q0: the units the corrections are learned in */
   const scale=p=>{const A=p.kind==="pod"?Math.PI*(p.rn/1e3)**2:(d=>Math.PI*(d.Rm**2-d.rs**2)/1e6)(dims(p)),V=Q0/A;return[RHO*Q0*V,RHO*Q0*V*V/2]};
-  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0]};
+  const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0,d.ib/8]};
   /* prediction at flow Q0: ideal + learned correction, with spread */
-  function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<x.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
+  function gp(G,x){const w=G.w,k=G.X.map(X=>{let s=0;for(let i=0;i<w.length;i++)s+=((x[i]-X[i])/w[i])**2;return Math.exp(-.5*s)});
     let mu=G.m,v=1;for(let i=0;i<k.length;i++)mu+=k[i]*G.a[i];for(let i=0;i<k.length;i++){let t=0;for(let j=0;j<k.length;j++)t+=G.Ki[i][j]*k[j];v-=k[i]*t}
     return[mu,G.sd*Math.sqrt(Math.max(v,0)),Math.max(...k)]}
   const raw=p=>{const x=feat(p);return{T:FIT.T.map(G=>gp(G,x)),P:FIT.P.map(G=>gp(G,x))}};
@@ -241,21 +242,16 @@ const M = (() => {
     let a=.004,b=.06;for(let i=0;i<36;i++){const m=(a+b)/2;need(m)<W?a=m:b=m}
     const f=a/Q0,r=q0(p,U/f,c),Pt=r.P+(basis==="water"?0:lossOf(p));return{T:r.T*f*f,sT:f*f*Math.hypot(r.sT,.667*r.T*r.sP/Math.max(Pt,5)),Q:a,u:U/f,water:r.P*f**3};
   }
+  const knows=()=>FIT.T[0].w.length>11;                     // has the inside curve been run yet?
   const near=p=>Math.max(at0(p).T[0][2]);
-  return{HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near};
+  return{HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
 })();
 </script>
-<script id="v3d">/* 3D view of the shape on the sliders: the cross-section spun round its centre line. Small and self-contained, draws only when something changes. */
+<script id="v3d">/* 3D view of the shape on the sliders: the cross-section spun round its centre line. Small and self-contained, draws only when something changes.
+   It fills the picture itself, point by point with a depth check, so it needs no graphics chip and looks the same in every browser. */
 const V3D=cv=>{
-  const gl=cv.getContext&&cv.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)return null;
-  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};let pr,loc,buf;
-  const init=()=>{pr=gl.createProgram();
-    gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec3 p,n;uniform mat4 m;uniform mat3 r;varying vec3 N,V;uniform vec3 c;uniform float d;void main(){N=r*n;V=vec3(0.,0.,d)-r*(p-c);gl_Position=m*vec4(p,1.);}"));
-    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 N,V;uniform vec3 k;uniform float g;void main(){vec3 n=normalize(N),v=normalize(V);float f=dot(n,v);if(f<0.){n=-n;f=-f;}float l=.42+.5*max(dot(n,normalize(vec3(-.35,.8,.55))),0.)+.18*max(dot(n,normalize(vec3(.7,-.2,.5))),0.);vec3 h=normalize(v+normalize(vec3(-.35,.8,.55)));float s=.22*pow(max(dot(n,h),0.),40.);float a=g>0.?.1+.55*pow(1.-f,2.):1.;gl_FragColor=vec4((k*l+s)*a,a);}"));
-    gl.linkProgram(pr);loc={p:gl.getAttribLocation(pr,"p"),n:gl.getAttribLocation(pr,"n")};for(const u of["m","r","c","d","k","g"])loc[u+"_"]=gl.getUniformLocation(pr,u);buf={};key=""};
-  let key="",P=null,mode="cut",yaw=.62,pit=.36,zoom=1,part={};init();
-  cv.addEventListener("webglcontextlost",e=>e.preventDefault());cv.addEventListener("webglcontextrestored",()=>{init();P&&(mesh(),draw())});
-  const put=(id,v,i)=>{const b=buf[id]??={v:gl.createBuffer(),i:gl.createBuffer()};gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(i),gl.DYNAMIC_DRAW);part[id]=i.length};
+  const cx=cv.getContext("2d");let key="",P=null,mode="cut",yaw=.62,pit=.36,zoom=1,part={},im=null,Z=null,C=null,quick=0;
+  const put=(id,v,i)=>part[id]=i.length?{v:new Float32Array(v),i:new Uint32Array(i)}:null;
   /* angle 0 is up; the cut takes out a third, facing the viewer */
   const CUT=[Math.PI/6,Math.PI/6+2*Math.PI/3],at=(x,r,t)=>[x,r*Math.cos(t),r*Math.sin(t)];
   function mesh(){
@@ -266,7 +262,7 @@ const V3D=cv=>{
       for(let i=0;i<n-1;i++)for(let k=0;k<N;k++){const a=n0+i*(N+1)+k,b=a+N+1;ix.push(a,b,b+1,a,b+1,a+1)}n0+=n*(N+1)}
     put("body",v,ix);
     if(mode==="cut"){const q=P.loops[0].flatMap(s=>s[1]).filter((u,i,a)=>{const w=a[(i+a.length-1)%a.length];return Math.hypot(u[0]-w[0],u[1]-w[1])>.02}),T=ears(q),cv=[],ci=[];
-      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}put("cap",cv,ci)}else part.cap=0;
+      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}put("cap",cv,ci)}else part.cap=null;
     /* six pumps between the walls. In the cut view the one in the missing piece goes too */
     const pv=[],pi=[],rm=(P.Ri+P.Rop)/2,rr=(P.Rop-P.Ri)/2*.96,M=28,x0=P.xb1-.6,x1=P.xb2+.6;
     for(let j=0;j<6;j++){const t=Math.PI/6+j*Math.PI/3;if(mode==="cut"&&t>CUT[0]+.1&&t<CUT[1]-.1)continue;const c=at(0,rm,t);
@@ -281,17 +277,27 @@ const V3D=cv=>{
       if(ok){T.push(I[(i+m-1)%m],I[i%m],I[(i+1)%m]);I.splice(i%m,1);miss=0;i=(i+I.length-1)%I.length}else{i=(i+1)%m;miss++}}
     if(I.length===3)T.push(...I);return T;
   }
-  function draw(){
-    if(!P)return;const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const L1=[-.355,.812,.558],L2=[.793,-.227,.566];/* two lamps */
+  function fill(g,k,glass,R,D,ax,ay,W,H,mid){
+    const n=g.v.length/6,S=new Float32Array(n*7),v=g.v;
+    for(let i=0;i<n;i++){const x=v[i*6]-mid,y=v[i*6+1],z=v[i*6+2],a=v[i*6+3],b=v[i*6+4],c=v[i*6+5],X=R[0]*x+R[3]*y+R[6]*z,Y=R[1]*x+R[4]*y+R[7]*z,q=D-(R[2]*x+R[5]*y+R[8]*z);
+      let nx=R[0]*a+R[3]*b+R[6]*c,ny=R[1]*a+R[4]*b+R[7]*c,nz=R[2]*a+R[5]*b+R[8]*c;const l=Math.hypot(X,Y,q)||1,vx=-X/l,vy=-Y/l,vz=q/l;let f=nx*vx+ny*vy+nz*vz;if(f<0){nx=-nx;ny=-ny;nz=-nz;f=-f}
+      const lit=.42+.5*Math.max(nx*L1[0]+ny*L1[1]+nz*L1[2],0)+.18*Math.max(nx*L2[0]+ny*L2[1]+nz*L2[2],0),hx=vx+L1[0],hy=vy+L1[1],hz=vz+L1[2],hl=Math.hypot(hx,hy,hz)||1,s=.22*Math.max((nx*hx+ny*hy+nz*hz)/hl,0)**40,al=glass?.1+.55*(1-Math.min(f,1))**2:1,o=i*7;
+      S[o]=W/2+X/q*ax;S[o+1]=H/2-Y/q*ay;S[o+2]=q>D*.05?1/q:-1;for(let j=0;j<3;j++)S[o+3+j]=Math.min(1,k[j]*lit+s)*255*al;S[o+6]=al}
+    const I=g.i;for(let t=0;t<I.length;t+=3){const a=I[t]*7,b=I[t+1]*7,c=I[t+2]*7;if(S[a+2]<0||S[b+2]<0||S[c+2]<0)continue;
+      const x0=S[a],y0=S[a+1],x1=S[b]-x0,y1=S[b+1]-y0,x2=S[c]-x0,y2=S[c+1]-y0,ar=x1*y2-x2*y1;if(Math.abs(ar)<1e-6)continue;
+      const X0=Math.max(0,Math.ceil(Math.min(0,x1,x2)+x0-.5)),X1=Math.min(W-1,Math.floor(Math.max(0,x1,x2)+x0-.5)),Y0=Math.max(0,Math.ceil(Math.min(0,y1,y2)+y0-.5)),Y1=Math.min(H-1,Math.floor(Math.max(0,y1,y2)+y0-.5));
+      for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const px=x+.5-x0,py=y+.5-y0,u=(px*y2-x2*py)/ar,w=(x1*py-px*y1)/ar;if(u<0||w<0||u+w>1)continue;const p=y*W+x,m=1-u-w,z=S[a+2]*m+S[b+2]*u+S[c+2]*w;if(z<=Z[p])continue;
+        const q=p*4;if(glass){const al=S[a+6]*m+S[b+6]*u+S[c+6]*w;for(let j=0;j<3;j++)C[q+j]=S[a+3+j]*m+S[b+3+j]*u+S[c+3+j]*w+C[q+j]*(1-al);C[q+3]=al+C[q+3]*(1-al)}
+        else{Z[p]=z;for(let j=0;j<3;j++)C[q+j]=S[a+3+j]*m+S[b+3+j]*u+S[c+3+j]*w;C[q+3]=1}}}
+  }
+  /* coarser while it moves, sharp once it stops */
+  function draw(sharp){
+    if(!P)return;clearTimeout(quick);if(!sharp)quick=setTimeout(()=>draw(1),140);const dpr=Math.min(devicePixelRatio||1,2)*(sharp?1:.55),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H||!im){cv.width=W;cv.height=H;im=cx.createImageData(W,H);Z=new Float32Array(W*H);C=new Float32Array(W*H*4)}
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),R=[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy],as=W/H,f=2.6,
-      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,cx=P.xe/2,zn=D*.05,zf=D*4+P.xe,A=(zf+zn)/(zn-zf),B=2*zf*zn/(zn-zf);
-    /* view = R*(p-c) moved back by D; projection f/aspect, f */
-    const m=[];for(let c=0;c<3;c++){const x=R[c*3],y=R[c*3+1],z=R[c*3+2];m.push(x*f/as,y*f,z*A,-z)}const tx=-R[0]*cx,ty=-R[1]*cx,tz=-R[2]*cx-D;m.push(tx*f/as,ty*f,tz*A+B,-tz);
-    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniformMatrix4fv(loc.m_,false,m);gl.uniformMatrix3fv(loc.r_,false,R);gl.uniform3f(loc.c_,cx,0,0);gl.uniform1f(loc.d_,D);
-    const go=(id,k,g)=>{if(!part[id])return;gl.bindBuffer(gl.ARRAY_BUFFER,buf[id].v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf[id].i);for(const[a,o]of[[loc.p,0],[loc.n,12]]){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,o)}gl.uniform3f(loc.k_,...k);gl.uniform1f(loc.g_,g);gl.drawElements(gl.TRIANGLES,part[id],gl.UNSIGNED_SHORT,0)};
-    gl.disable(gl.BLEND);gl.depthMask(true);go("pump",[.98,.46,.16],0);
-    if(mode==="glass"){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);go("body",[.95,.99,1],1);gl.depthMask(true)}
-    else{go("body",[.93,.96,.97],0);go("cap",[.55,.72,.8],0)}
+      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,go=(id,k,g)=>part[id]&&fill(part[id],k,g,R,D,f/as*W/2,f*H/2,W,H,P.xe/2);
+    Z.fill(0);C.fill(0);go("pump",[.98,.46,.16],0);if(mode==="glass")go("body",[.95,.99,1],1);else{go("body",[.93,.96,.97],0);go("cap",[.55,.72,.8],0)}
+    const o=im.data;for(let i=0;i<o.length;i+=4){const a=C[i+3];if(a>0){o[i]=C[i]/a;o[i+1]=C[i+1]/a;o[i+2]=C[i+2]/a;o[i+3]=a*255}else o[i+3]=0}cx.putImageData(im,0,0);
   }
   /* one finger or mouse spins, two fingers or wheel (in the big view) zoom, arrow keys spin */
   const pt=new Map;let gap=0;const lim=()=>{pit=Math.max(-1.5,Math.min(1.5,pit));zoom=Math.max(.6,Math.min(5,zoom))};let q=0;const ask=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;draw()})};
@@ -415,10 +421,10 @@ const WATER=(cv,say)=>{
 <script id="search">/* Best-shape search, shared by best.js (command line) and the page (in a background worker).
    Differential evolution over the settings the flow runs covered. Scores are marked down by one standard error so it doesn't chase shapes it knows nothing about. */
 const SEARCH=(M,o={})=>{
-  const W=o.W||350,B=o.basis||"battery",U=o.U??1,L={Rin:[60,96],rt:[60,96],s:[6,24],Lm:[0,300],fl:[-3,4],an:[40,110],kt:[2.4,6],gap:[18,34]};
+  const W=o.W||350,B=o.basis||"battery",U=o.U??1,L={Rin:[60,96],rt:[60,96],s:[6,24],Lm:[0,300],fl:[-3,4],an:[40,110],kt:[2.4,6],gap:[18,34]};if(M.knows())L.ib=[-6,12];
   if(o.keep){L.Rin=[o.keep.Rin,o.keep.Rin];L.rt=[o.keep.rt,o.keep.rt]}
   const K=Object.keys(L),N=36,G=o.gens||90;let z=o.seed||7,n=0;const rnd=()=>(z=(z*16807)%2147483647)/2147483647;
-  const shape=v=>{const p={Rin:v.Rin,rt:v.rt,s:v.s,Lm:v.Lm,an:v.an,kt:v.kt,gap:v.gap};p.re=v.rt+1.5+v.s+Math.tan(v.fl*Math.PI/180)*v.Lm;return p};
+  const shape=v=>{const p={Rin:v.Rin,rt:v.rt,s:v.s,Lm:v.Lm,an:v.an,kt:v.kt,gap:v.gap,ib:v.ib||0};p.re=v.rt+1.5+v.s+Math.tan(v.fl*Math.PI/180)*v.Lm;return p};
   const low=(p,u)=>{const a=M.run(p,u,W,B);return a.T-a.sT};
   const goal={still:p=>low(p,0),speed:p=>low(p,U),kilo:p=>low(p,0)/M.mass(p),all:p=>low(p,0)/50+low(p,U)/28}[o.goal||"all"];
   const score=v=>{n++;return goal(shape(v))};
@@ -443,10 +449,12 @@ const share=q=>Math.round(brun(q).eff*q.mot*10)/1000,usePump=q=>M.setPump({ring:
 const withPump=(q,f)=>{usePump(q);const v=f();usePump(S.pm);return v};
 /* sliders: key, group, label, min, max, step, unit, get, set. lo/hi = what the flow runs covered */
 const C=[
-["Din","g1","Front opening",120,210,2,"mm wide",p=>2*(p.Rin??76),(p,v)=>p.Rin=v/2,/*R_in*/],
+["Din","g1","Front opening",100,210,2,"mm wide",p=>2*(p.Rin??76),(p,v)=>p.Rin=v/2,/*R_in*/],
 ["Dt","g1","Bore at the slit",100,200,2,"mm wide",p=>2*(p.rt??76),(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.rt=v/2;p.re=v/2+1.5+(p.s??12)+k},/*R_t*/],
 ["Dout","g1","Outlet",130,280,2,"mm wide",p=>Math.round(2*M.dims(p).re),(p,v)=>p.re=v/2],
 ["Lm","g1","Tail behind the slit",0,400,10,"mm long",p=>p.Lm??120,(p,v)=>{const d=M.dims(p),held=Math.abs(d.want-d.re)>1,t=Math.tan(d.flare*Math.PI/180);p.Lm=v;if(!held&&d.flare<6)p.re=Math.min(140,d.Rm+(d.Lm>5?t*v:0))}],
+["sl","g5","Slope",-8,12,.5,"",p=>+M.dims(p).slope.toFixed(2),(p,v)=>{const rt=p.rt??76;for(let i=0;i<6;i++)p.Rin=Math.min(105,Math.max(50,rt+Math.tan(v*Math.PI/180)*(M.dims(p).xj-55)))}],
+["ib","g5","Curve",-10,20,1,"",p=>p.ib||0,(p,v)=>p.ib=v],
 ["s","g2","Slit width",6,30,.5,"mm",p=>p.s??12,(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.s=v;p.re=d.rt+1.5+v+k}],
 ["an","g2","Nose curve, outside",20,115,5,"mm long",p=>p.an??58,(p,v)=>p.an=v],
 ["kt","g2","Tail taper, outside",2,6,.2,"× (longer is gentler)",p=>p.kt??3.2,(p,v)=>p.kt=v],
@@ -455,7 +463,7 @@ const C=[
 ["U","g4","Boat speed",0,1.5,.05,"",()=>S.U,(p,v)=>S.U=v],
 ["W","g4","Power",50,600,10,"W",()=>S.W,(p,v)=>S.W=v]];
 const IN=[["front","Front edge"],["outside","Outside wall"],["bore","Inside the tube"]];
-for(const c of C)$(c[1]).insertAdjacentHTML("beforeend",`<div class="ctl" id="w_${c[0]}"><label for="${c[0]}"><span>${c[2]}</span><output id="o_${c[0]}"></output></label><input type="range" id="${c[0]}" min="${c[3]}" max="${c[4]}" step="${c[5]}">${c[0]==="Dout"?'<p class="hint" id="n_Dout" hidden></p>':""}</div>`);
+for(const c of C)$(c[1]).insertAdjacentHTML("beforeend",`<div class="ctl" id="w_${c[0]}"><label for="${c[0]}"><span>${c[2]}</span><output id="o_${c[0]}"></output></label><input type="range" id="${c[0]}" min="${c[3]}" max="${c[4]}" step="${c[5]}">${c[0]==="sl"?'<p class="hint">This moves the front opening too.</p>':""}${c[0]==="Dout"?'<p class="hint" id="n_Dout" hidden></p>':""}</div>`);
 $("intake").innerHTML=IN.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");
 $("basis").innerHTML=[["battery","Battery power"],["water","Water power"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");
 $("pre").innerHTML=PRE.map((q,i)=>`<button data-i="${i}">${esc(q.t)}</button>`).join("");
@@ -472,7 +480,7 @@ function picture(P,p){
   /* the drawn water follows the tail only as far as real water would, and always runs forward */
   const hold=M.holds(P.flare||0),out=P.Rm+(P.re-P.Rm)*hold,wd=P.Rm-P.rs,m=(P.rs+P.Rm)/2,L=P.xe-P.xj,jet=[[P.xj-6,m],[P.xj+Math.min(14,L*.3+6),m]];if(L>30)jet.push([P.xe,out-wd*.5]);jet.push([P.xe+60,out-wd*.45],[P.xe+120,out-wd*.35]);
   for(const g of[1,-1]){
-    for(const f of[.12,.42,.72])h+=sl([[-60,P.pod?P.Rh*f:(P.Rin+18)*f],[40,P.Rin*f],[P.xj,P.rt*f],[P.xe+90,out*f]],g,"#fff",1.6,.45);
+    for(const f of[.12,.42,.72])h+=sl([[-60,P.pod?P.Rh*f:(P.Rin+18)*f],[40,P.Rin*f],...(P.ib?[[(P.xj+35)/2,P.bore((P.xj+35)/2)*f]]:[]),[P.xj,P.rt*f],[P.xe+90,out*f]],g,"#fff",1.6,.45);
     h+=sl(jet,g,"#fff",Math.max(3,wd*kk*.5),.95);
     const mm=(P.Ri+P.Rop)/2,q=P.mouth;h+=sl(P.intake==="front"?[[-55,q[1]+4],[2,q[1]],[60,mm],[P.xb1,mm]]:P.intake==="outside"?[[P.xi-45,P.Rh+9],[P.xi+4,P.Rh+5],[q[0]+3,q[1]+2],[P.xb1-16,mm+3],[P.xb1,mm]]:[[P.xi-55,P.bore(P.xi)-9],[P.xi,P.bore(P.xi)-5],[q[0]+2,q[1]],[P.xb1-10,mm],[P.xb1,mm]],g,"#fff",3,.9);
     const pts=P.loops[0].flatMap(s=>s[1]);h+=`<path d="${path(pts,g)}Z" fill="#fff" fill-opacity=".97"/>`;
@@ -500,9 +508,10 @@ function line(id,D,xl,xt,yl,at){
 /* limits the flow runs covered */
 const LIM={"Rin":[60,98],"rt":[50,96],"s":[6,30],"Lm":[0,400],"fl":[-2,4],"an":[40,115],"kt":[2.6,6],"gap":[18,34]};
 function warn(p,c){
-  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"]];
-  for(const[k,v,n]of w)if(v<LIM[k][0]-.3||v>LIM[k][1]+.3)o.push(n);
+  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"],["ib",d.ib,"inside curve"]];
+  for(const[k,v,n]of w)if(LIM[k]&&v<LIM[k][0]-.3||LIM[k]&&v>LIM[k][1]+.3)o.push(n);
   if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.05;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"Counted as if there were no tail.":"No flow run this steep yet: treat the push as a guess."}`}
+  if(p.ib&&!M.knows())return"The inside curve hasn’t been run yet. The drawing and the live water show it, but the push figures leave it out.";
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
   const sd=M.run(p,0,S.W,S.basis,c),q=2*sd.sT/Math.max(sd.T,1);
   if(p.intake!=="front")return`Only ${p.intake==="outside"?"two shapes have":"one shape has"} been run with the inlet here, so this is a rough guide.`;
@@ -510,11 +519,11 @@ function warn(p,c){
 }
 let busy=0;function draw(){busy=0;usePump(S.pm);
   const p=S.p,c=M.at0(p),P=M.build(p),J=pod(),j=M.at0(J),f=M.at0(first);
-  for(const q of C){const v=q[7](p),e=$(q[0]);if(+e.value!==v)e.value=v;$("o_"+q[0]).textContent=q[0]==="U"?`${fmt(v,2)} m/s, ${fmt(v*3.6,1)} km/h`:q[0]==="W"?`${v} W`:q[0]==="kt"?fmt(v,1)+" "+q[6]:(q[0]==="s"?+fmt(v,1):Math.round(v))+" "+q[6]}
+  for(const q of C){const v=q[7](p),e=$(q[0]);if(+e.value!==v)e.value=v;$("o_"+q[0]).textContent=q[0]==="U"?`${fmt(v,2)} m/s, ${fmt(v*3.6,1)} km/h`:q[0]==="W"?`${v} W`:q[0]==="sl"?(Math.abs(v)<.25?"level":`${fmt(Math.abs(v),1)}°, ${v>0?"narrows":"widens"} to the slit`):q[0]==="ib"?(v?`${Math.abs(v)} mm, ${v>0?"swells in":"hollowed out"}`:"none"):q[0]==="kt"?fmt(v,1)+" "+q[6]:(q[0]==="s"?+fmt(v,1):Math.round(v))+" "+q[6]}
   {const d=M.dims(p),w=$("n_Dout"),x=Math.abs(d.want-d.re)>1;w.hidden=!x;if(x)w.textContent=d.Lm<1?"Held at the slit’s width: with no tail there is nothing to widen. Add some tail to open it.":`Held at ${Math.round(2*d.re)} mm: the tail is too short to go to ${Math.round(2*d.want)}. Add tail to open it further.`}
   $("w_xi").hidden=p.intake!=="outside";
   for(const b of $("intake").children)b.setAttribute("aria-pressed",b.dataset.k===p.intake);for(const b of $("basis").children)b.setAttribute("aria-pressed",b.dataset.k===S.basis);
-  const same=q=>["Rin","rt","s","Lm","an","kt","gap","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
+  const same=q=>["Rin","rt","s","Lm","an","kt","gap","ib","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
   $("bnote").textContent=S.basis==="battery"?`What the battery supplies to six small pumps. ${fmt(M.PUMP.eta*100)}% of it reaches the water.`:"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
@@ -544,12 +553,12 @@ for(const q of C)$(q[0]).oninput=e=>{S.p=clone(S.p);if(S.p.re==null)S.p.re=M.dim
 $("intake").onclick=e=>{const k=e.target.dataset.k;if(k){S.p={...S.p,intake:k,xi:k==="outside"?Math.max(70,S.p.xi||70,(S.p.an??58)+2):k==="bore"?60:0};if(k==="outside"&&S.p.an>S.p.xi-2)S.p.an=S.p.xi-2;go()}};
 $("basis").onclick=e=>{const k=e.target.dataset.k;if(k){S.basis=k;S.W=k==="water"?130:350;go()}};
 $("pre").onclick=e=>{const i=e.target.dataset.i;if(i){S.p={...B,...PRE[i].p};go()}};
-$("copy").onclick=()=>{const d=M.dims(S.p),t=`Ring-jet: front ${2*d.Rin} mm, bore at slit ${2*d.rt} mm, outlet ${Math.round(2*d.re)} mm, tail ${d.Lm} mm, slit ${d.s} mm, nose ${d.an} mm, taper ${d.kt}, inlet ${d.intake} ${d.xi||""} gap ${d.gap} mm, ${S.W} W ${S.basis}\n${link()}`;navigator.clipboard.writeText(t).then(()=>$("copied").textContent="Copied, with a link that opens it",()=>$("copied").textContent=t)};
+$("copy").onclick=()=>{const d=M.dims(S.p),t=`Ring-jet: front ${2*d.Rin} mm, bore at slit ${2*d.rt} mm, outlet ${Math.round(2*d.re)} mm, tail ${d.Lm} mm, slit ${d.s} mm, nose ${d.an} mm, taper ${d.kt}, inside curve ${d.ib} mm, inlet ${d.intake} ${d.xi||""} gap ${d.gap} mm, ${S.W} W ${S.basis}\n${link()}`;navigator.clipboard.writeText(t).then(()=>$("copied").textContent="Copied, with a link that opens it",()=>$("copied").textContent=t)};
 /* a shape in the address, so it can go from phone to computer. Anything odd in it is dropped */
-const NUM={Rin:[60,105],rt:[50,100],s:[6,30],Lm:[0,400],re:[50,150],kt:[2,6],an:[20,198],xi:[0,200],gap:[18,34],U:[0,1.5],W:[50,600],mot:[50,90],r:[0,1]},ok=(k,v)=>typeof v==="number"&&v>=NUM[k][0]-.01&&v<=NUM[k][1]+.01;
-const tidy=o=>{const p={...B};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap"])if(ok(k,o[k]))p[k]=o[k];if(IN.some(q=>q[0]===o.intake))p.intake=o.intake;return p};
+const NUM={Rin:[50,105],rt:[50,100],s:[6,30],Lm:[0,400],re:[50,150],kt:[2,6],an:[20,198],xi:[0,200],gap:[18,34],ib:[-10,20],U:[0,1.5],W:[50,600],mot:[50,90],r:[0,1]},ok=(k,v)=>typeof v==="number"&&v>=NUM[k][0]-.01&&v<=NUM[k][1]+.01;
+const tidy=o=>{const p={...B};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib"])if(ok(k,o[k]))p[k]=o[k];if(IN.some(q=>q[0]===o.intake))p.intake=o.intake;return p};
 const tidyPump=o=>{const q={m:"fish",b:"new",r:0,mot:71};if(o){if(MOUTHS.some(m=>m.k===o.m))q.m=o.m;if(BLADES.some(b=>b.k===o.b))q.b=o.b;if(o.r===1&&blade(q).runs[1])q.r=1;if(ok("mot",o.mot))q.mot=o.mot}return q};
-const link=()=>{const p={};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","intake"])if(S.p[k]!=null)p[k]=typeof S.p[k]==="number"?+S.p[k].toFixed(1):S.p[k];return location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({p,pm:S.pm,U:S.U,W:S.W,basis:S.basis}))};
+const link=()=>{const p={};for(const k of["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","intake"])if(S.p[k]!=null)p[k]=typeof S.p[k]==="number"?+S.p[k].toFixed(1):S.p[k];return location.href.split("#")[0]+"#"+encodeURIComponent(JSON.stringify({p,pm:S.pm,U:S.U,W:S.W,basis:S.basis}))};
 const take=o=>{if(!o||typeof o!=="object"||!o.p||o.p.kind)return;S.p=tidy(o.p);S.pm=tidyPump(o.pm);if(ok("U",o.U))S.U=o.U;if(ok("W",o.W))S.W=o.W;if(o.basis==="water"||o.basis==="battery")S.basis=o.basis;if(VIEWS.some(v=>v[0]===o.view))S.view=o.view};
 
 /* ---- pumps: mouth, blades, speed, motor ---- */
@@ -577,7 +586,7 @@ $("rpm").onclick=e=>{const k=e.target.dataset.r;if(k)setPm({r:+k})};$("mot").oni
 
 /* ---- the picture at the top: outline, live water or 3D ---- */
 let v3=null,m3="cut";let wt=null,who="you",wmsg=null;const VIEWS=[["water","Live water","vw",(on,P,p,c)=>{if(!on){if(wt)wt.stop();return}
-  const k=p2=>p2.k||1,J=pod(),me=who==="you",q=me?p:J,Q=M.run(q,S.U,S.W,S.basis,me?c:undefined).Q/k(q)**2;wt=wt||WATER($("wat"),m=>{wmsg=m;wnote()});wt.show(me?P:M.make({...J,k:0}),{Q:Q*1e9,U:S.U*1e3});for(const b of $("mw").children)b.setAttribute("aria-pressed",b.dataset.k===who);wnote()}],["shape","Outline"],["3d","3D","v3",(on,P)=>{if(!on)return;v3=v3||V3D($("gl"));if(v3)v3.show(P,m3);$("vnote").textContent=v3?"Drag to spin"+($("pool").classList.contains("big")?", pinch to zoom":"")+". Grilles, mount and pump mouths aren’t drawn.":"This browser can’t show the 3D view.";for(const b of $("m3").children)b.setAttribute("aria-pressed",b.dataset.k===m3)}]];
+  const k=p2=>p2.k||1,J=pod(),me=who==="you",q=me?p:J,Q=M.run(q,S.U,S.W,S.basis,me?c:undefined).Q/k(q)**2;wt=wt||WATER($("wat"),m=>{wmsg=m;wnote()});wt.show(me?P:M.make({...J,k:0}),{Q:Q*1e9,U:S.U*1e3});for(const b of $("mw").children)b.setAttribute("aria-pressed",b.dataset.k===who);wnote()}],["shape","Outline"],["3d","3D","v3",(on,P)=>{if(!on)return;v3=v3||V3D($("gl"));v3.show(P,m3);$("vnote").textContent="Drag to spin"+($("pool").classList.contains("big")?", pinch to zoom":"")+". Grilles, mount and pump mouths aren’t drawn.";for(const b of $("m3").children)b.setAttribute("aria-pressed",b.dataset.k===m3)}]];
 const wnote=()=>{if(S.view==="water")$("vnote").textContent=wmsg||"Rough live picture in slow motion. The push figures don’t use it. Orange is pumped water, white is dragged along. Tap to drop ink."};
 $("mw").innerHTML=[["you","Your shape"],["jet","Plain jet"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("mw").onclick=e=>{const k=e.target.dataset.k;if(k){who=k;go()}};
 $("m3").innerHTML=[["cut","Cut open"],["whole","Whole"],["glass","See-through"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("m3").onclick=e=>{const k=e.target.dataset.k;if(k){m3=k;go()}};
@@ -598,7 +607,7 @@ new ResizeObserver(()=>document.documentElement.style.setProperty("--ph",$("pool
 const GOALS=[["still","Standing still"],["speed","Moving"],["all","A bit of both"],["kilo","For its weight"]];let goal="all",W0=null,before=null;
 const goals=()=>{for(const b of $("goal").children)b.setAttribute("aria-pressed",b.dataset.k===goal)};
 $("goal").innerHTML=GOALS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");goals();$("goal").onclick=e=>{const k=e.target.dataset.k;if(k){goal=k;goals()}};
-const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1)};o.re=r(p.re-(p.rt+p.s)+(o.rt+o.s),.5);if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
+const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1),ib:r(p.ib||0,1)};o.re=r(p.re-(p.rt+p.s)+(o.rt+o.s),.5);if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
 $("find").onclick=()=>{
   if(W0){W0.terminate();W0=null;done("Stopped.");return}
   const keep=$("keep").checked?{Rin:S.p.Rin??76,rt:S.p.rt??76}:null,U=S.U||1,g=goal,src=$("model").textContent+";"+$("search").textContent+`;onmessage=e=>{const o=e.data;M.setFit(o.fit);M.setPump(o.pump);const r=SEARCH(M,{...o,tick:t=>postMessage({t})});postMessage(r)}`;
