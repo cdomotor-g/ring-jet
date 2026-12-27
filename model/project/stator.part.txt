@@ -14,13 +14,22 @@ part "Straightening vanes" {
   sketch hub_side on xz { half = path([0, 0], line([0, hub_d / 2]), line([long, hub_d / 2]), spline([[long + 9 mm, hub_d / 2 - 2.6 mm], [long + 14 mm, 0]]), line([0, 0])) }
   hub = revolve(hub_side, axis: x)
 
-  // Five curved vanes take the spin out of the water, so its energy becomes pressure.
-  let foil = [[-0.8 mm, hub_d / 2 - 2 mm], [0.8 mm, hub_d / 2 - 2 mm], [0.8 mm, bore_d / 2 + 0.4 mm], [-0.8 mm, bore_d / 2 + 0.4 mm]]
-  sketch v0 on yz { vane = polygon(foil) }
-  sketch v1 on yz(long / 3) { vane = turn(polygon(foil), -11 deg) }
-  sketch v2 on yz(long * 2 / 3) { vane = turn(polygon(foil), -17 deg) }
-  sketch v3 on yz(long) { vane = turn(polygon(foil), -19 deg) }
-  vane = loft([v0, v1, v2, v3])
+  // Five curved vanes take the spin out of the water, so its energy becomes pressure. Their edges are thin and rounded.
+  param vane_t = 1.6 mm in 1.2..2.4 mm "Vane thickness"
+  let foil = formula(thin, is: polygon([[-vane_t / 2 * thin, hub_d / 2 - 2 mm], [vane_t / 2 * thin, hub_d / 2 - 2 mm], [vane_t / 2 * thin, bore_d / 2 + 0.4 mm], [-vane_t / 2 * thin, bore_d / 2 + 0.4 mm]]))
+  sketch v0 on yz(long * 0.0000) { vane = turn(foil(0.500), 0.00 deg) }
+  sketch v1 on yz(long * 0.0267) { vane = turn(foil(0.658), -1.07 deg) }
+  sketch v2 on yz(long * 0.0800) { vane = turn(foil(0.774), -3.13 deg) }
+  sketch v3 on yz(long * 0.1600) { vane = turn(foil(0.887), -5.99 deg) }
+  sketch v4 on yz(long * 0.2667) { vane = turn(foil(1.000), -9.29 deg) }
+  sketch v5 on yz(long * 0.4333) { vane = turn(foil(1.000), -13.25 deg) }
+  sketch v6 on yz(long * 0.5833) { vane = turn(foil(1.000), -16.00 deg) }
+  sketch v7 on yz(long * 0.7333) { vane = turn(foil(1.000), -17.59 deg) }
+  sketch v8 on yz(long * 0.8400) { vane = turn(foil(0.887), -18.42 deg) }
+  sketch v9 on yz(long * 0.9200) { vane = turn(foil(0.774), -18.84 deg) }
+  sketch v10 on yz(long * 0.9733) { vane = turn(foil(0.658), -18.98 deg) }
+  sketch v11 on yz(long * 1.0000) { vane = turn(foil(0.500), -19.00 deg) }
+  vane = loft([v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11])
   vanes = spin(vane, count: 5, about: x)
   frame seat = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
   frame print_bed = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, 1, 0])

@@ -1,6 +1,6 @@
 {
  "title": "Blade hits a stick",
- "format": "5.159",
+ "format": "5.160",
  "target": 2,
  "body": "impeller[0]",
  "inputs": [
@@ -9,15 +9,15 @@
  ],
  "partMaterial": "PETG",
  "madeFor": {
-  "loads": "source=d1p4njt92166136261;axis=z;parts=2exv5,6,1 5vg1j,1,0 b0fbx,1,1 c3466,6,1 ncntm,5,0 oyg4n,1,1 r1dzp,6,0 t5gz4,1,1 ulwkq,1,1 xnmjr,1,0 znb2c,1,0;2exv5:contact=-11,15,-11,0 -16.709,16.755,-14,14 -16.747,15.123,-13.979,13.979;b0fbx:contact=-11,15,-7.5,15 -16.709,16.755,-16.709,16.755 -16.747,15.123,-16.747,15.123;c3466:contact=-11,15,-11,-7.5 -16.709,16.755,-16.709,16.755 -16.747,15.123,-14.466,14.466;oyg4n:contact=-11,15,-11,15 -16.709,16.755,-16.709,16.755 -16.747,15.123,-16.747,10.516;t5gz4:contact=-11,15,-11,15 -16.709,16.755,-16.709,16.755 -16.747,15.123,-16.747,15.123;ulwkq:contact=-11,15,-11,15 -16.709,16.755,14.099,16.755 -16.747,15.123,-16.747,15.123;t5gz4:material=uPVC;b0fbx:material=PETG;impeller.tip_d @ impeller.tip_d:mm1:33.2 @ impeller.tip_d=33.2;impeller.hub_d @ impeller.hub_d:mm1:13 @ impeller.hub_d=13;t5gz4:layout=62600,0,51.3,0,-98.9,26,33.5,31.9;b0fbx:layout=55000,0,35,0,-98.9,26,33.5,31.9;ncntm:layout=0,96.1,0,0,-118.7,26,33.5,31.9;#=16es8av",
+  "loads": "source=dstzg4b2166136261;axis=z;parts=2exv5,6,1 5vg1j,1,0 b0fbx,1,1 c3466,6,1 ncntm,5,0 oyg4n,1,1 r1dzp,6,0 t5gz4,1,1 ulwkq,1,1 xnmjr,1,0 znb2c,1,0;2exv5:contact=-11,15,-11,0 -16.624,16.84,-14,14 -16.651,14.71,-13.979,13.979;b0fbx:contact=-11,15,-7.5,15 -16.624,16.84,-16.624,16.84 -16.651,14.71,-16.651,14.71;c3466:contact=-11,15,-11,-7.5 -16.624,16.84,-16.624,16.84 -16.651,14.71,-14.466,14.466;oyg4n:contact=-11,15,-11,15 -16.624,16.84,-16.624,16.84 -16.651,14.71,-16.651,10.516;t5gz4:contact=-11,15,-11,15 -16.624,16.84,-16.624,16.84 -16.651,14.71,-16.651,14.71;ulwkq:contact=-11,15,-11,15 -16.624,16.84,14.099,16.84 -16.651,14.71,-16.651,14.71;t5gz4:material=uPVC;b0fbx:material=PETG;impeller.tip_d @ impeller.tip_d:mm1:33.2 @ impeller.tip_d=33.2;impeller.hub_d @ impeller.hub_d:mm1:13 @ impeller.hub_d=13;t5gz4:layout=62600,0,51.3,0,-98.9,26,33.5,31.4;b0fbx:layout=55000,0,35,0,-98.9,26,33.5,31.4;ncntm:layout=0,96.1,0,0,-118.7,26,33.5,31.4;#=1hk0icw",
   "touches": "0=1;0:t5gz4=1;0:b0fbx=0.9;0:2exv5=0.44;1=1;1:t5gz4=1;1:b0fbx=1",
   "strength": "formed=",
-  "answer": "source=d1p4njt92166136261;axis=z;solid=4279873886;strength=98789340;up=[0,0.5,0.866];asked=3357320542;seconds=9",
-  "edges": "17xz6nx=none"
+  "answer": "source=dstzg4b2166136261;axis=z;solid=2735891929;strength=98789340;up=[0,0.5,0.866];asked=412684429;seconds=16",
+  "edges": "1n4eyn6=none"
  },
  "partBox": [
-  [-11,-16.71,-16.75],
-  [15,16.75,15.12]
+  [-11,-16.62,-16.65],
+  [15,16.84,14.71]
  ],
  "partUp": [0,0.5,0.866],
  "down": [0,0,-1],
@@ -34,9 +34,9 @@
   {
    "name": "Stalled motor on one blade",
    "faces": [
-    "blade curved [0.76,0.33,0.48] from [0.5,-16.62,1.07] to [14.5,1.91,14.87] 0t7z-kcpd-84-9xj3-i8a7-@0qx9"
+    "blade curved [0.77,0.32,0.47] from [0.5,-16.6,0.23] to [14.5,0.79,14.52] 0t7z-kcpd-87-iz1o-5z83-@0qx9"
    ],
-   "spot": ["3.38 mm","-3.73 mm","12.43 mm"],
+   "spot": ["3.93 mm","-4.2 mm","12.17 mm"],
    "force": [0,"-17.3 N","-4.3 N"],
    "supports": false
   }

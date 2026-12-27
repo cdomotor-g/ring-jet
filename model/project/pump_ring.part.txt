@@ -10,23 +10,41 @@ part "Pump ring" {
   param bore_d = 34 mm in 30..35 mm "Pump bore"
   param front = 100 mm in 90..120 mm "Front face"
   param back = 185 mm in 170..200 mm "Back face"
-  param out_w = 56 mm in 36..80 mm "Width of each oval outlet"
+  param lip = 9 mm in 4..12 mm "How far the rounded mouth spreads"
 
   // Solid ring that fills the gap between the two pipes. It splits the intake side from the pressure side.
   sketch side on xz { shape = rect(back - front, 37 mm, center: [(front + back) / 2, 98.85 mm]) }
   body = revolve(side, axis: x)
 
-  // A water channel for each pump: a wide oval mouth, a round bore for the impeller, then a widening outlet that turns speed into pressure.
+  // A water channel for each pump: a rounded mouth like a trumpet, a round bore for the impeller, then a tail that fans out toward the ring slot.
+  // why: in the flow simulation this shape wastes about half the pump power of the plain oval mouth and outlet it replaces.
   let ang = 360 deg / cells / 2
   let mid = [-pump_r * sin(ang), pump_r * cos(ang)]
-  sketch m0 on yz(front - 0.5 mm) { o = move(turn(slot(from: [-12 mm, 0], to: [12 mm, 0], width: 34.6 mm), ang), by: mid) }
-  sketch m1 on yz(front + 9 mm) { o = move(turn(slot(from: [-0.5 mm, 0], to: [0.5 mm, 0], width: bore_d), ang), by: mid) }
-  mouth = cut(loft: [m0, m1])
+  let lip_up = 0.75 mm
+  sketch m0 on yz(front + 0 mm) { o = move(turn(ellipse(bore_d + 2.0000 * lip, bore_d + 2.0000 * lip_up), ang), by: mid) }
+  sketch m1 on yz(front + 0.5 mm) { o = move(turn(ellipse(bore_d + 1.2007 * lip, bore_d + 1.2007 * lip_up), ang), by: mid) }
+  sketch m2 on yz(front + 1.4 mm) { o = move(turn(ellipse(bore_d + 0.7159 * lip, bore_d + 0.7159 * lip_up), ang), by: mid) }
+  sketch m3 on yz(front + 2.8 mm) { o = move(turn(ellipse(bore_d + 0.3082 * lip, bore_d + 0.3082 * lip_up), ang), by: mid) }
+  sketch m4 on yz(front + 4.4 mm) { o = move(turn(ellipse(bore_d + 0.0724 * lip, bore_d + 0.0724 * lip_up), ang), by: mid) }
+  sketch m5 on yz(front + 6 mm) { o = move(turn(ellipse(bore_d + 0.0000 * lip, bore_d + 0.0000 * lip_up), ang), by: mid) }
+  mouth = cut(loft: [m0, m1, m2, m3, m4, m5])
   sketch b on yz(front + 40 mm) { o = circle(d: bore_d, center: mid) }
-  bore = cut(b, depth: 32 mm)
-  sketch d0 on yz(front + 39 mm) { o = move(turn(slot(from: [-0.5 mm, 0], to: [0.5 mm, 0], width: bore_d), ang), by: mid) }
-  sketch d1 on yz(back + 0.5 mm) { o = move(turn(slot(from: [-(out_w - 35 mm) / 2, 0], to: [(out_w - 35 mm) / 2, 0], width: 35 mm), ang), by: mid) }
-  outlet = cut(loft: [d0, d1])
+  bore = cut(b, depth: 36 mm)
+  // 36 points round each channel's outline. Every outline is a blend between the round bore (blend 0) and one sixth of the ring slot (blend 1).
+  let turn_at = [0 deg, 14.4 deg, 28.8 deg, 39.6 deg, 46.8 deg, 53.73 deg, 60 deg, 69 deg, 81 deg, 90 deg, 99 deg, 111 deg, 120 deg, 126.3 deg, 133.2 deg, 140.4 deg, 151.2 deg, 165.6 deg, 180 deg, -165.6 deg, -151.2 deg, -140.4 deg, -133.2 deg, -126.3 deg, -120 deg, -111 deg, -99 deg, -90 deg, -81 deg, -69 deg, -60 deg, -53.73 deg, -46.8 deg, -39.6 deg, -28.8 deg, -14.4 deg]
+  let slot_up = [1, 1, 1, 1, 1, 1, 0.9167, 0.7917, 0.625, 0.5, 0.375, 0.2083, 0.08333, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.08333, 0.2083, 0.375, 0.5, 0.625, 0.7917, 0.9167, 1, 1, 1, 1, 1]
+  let slot_side = [0, 0.2667, 0.5333, 0.7333, 0.8667, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8667, 0.7333, 0.5333, 0.2667, 0, -0.2667, -0.5333, -0.7333, -0.8667, -1, -1, -1, -1, -1, -1, -1, -1, -1, -0.8667, -0.7333, -0.5333, -0.2667]
+  let channel = formula(s, low, high, is: plot(i, from: 0, to: 35, count: 36, at: [
+    -((1 - s) * sqrt((bore_d / 2 * sin(turn_at[i])) * (bore_d / 2 * sin(turn_at[i])) + (pump_r + bore_d / 2 * cos(turn_at[i])) * (pump_r + bore_d / 2 * cos(turn_at[i]))) + s * (low + (high - low) * slot_up[i])) * sin(ang + (1 - s) * atan2(bore_d / 2 * sin(turn_at[i]), pump_r + bore_d / 2 * cos(turn_at[i])) + s * slot_side[i] * ang),
+    ((1 - s) * sqrt((bore_d / 2 * sin(turn_at[i])) * (bore_d / 2 * sin(turn_at[i])) + (pump_r + bore_d / 2 * cos(turn_at[i])) * (pump_r + bore_d / 2 * cos(turn_at[i]))) + s * (low + (high - low) * slot_up[i])) * cos(ang + (1 - s) * atan2(bore_d / 2 * sin(turn_at[i]), pump_r + bore_d / 2 * cos(turn_at[i])) + s * slot_side[i] * ang)
+  ]))
+  sketch c0 on yz(139.5 mm) { o = move(turn(circle(d: bore_d - 0.3 mm), ang), by: mid) }
+  sketch c1 on yz(149 mm) { o = polygon(channel(0.0270, 77.53 mm, 89.86 mm)) }
+  sketch c2 on yz(158 mm) { o = polygon(channel(0.0912, 74.77 mm, 89.86 mm)) }
+  sketch c3 on yz(167 mm) { o = polygon(channel(0.1847, 78.38 mm, 89.86 mm)) }
+  sketch c4 on yz(176 mm) { o = polygon(channel(0.2993, 79.73 mm, 89.86 mm)) }
+  sketch c5 on yz(185.5 mm) { o = polygon(channel(0.4340, 80.40 mm, 89.86 mm)) }
+  outlet = cut(loft: [c0, c1, c2, c3, c4, c5])
 
   // A step that the straightening vanes push into, from the front.
   sketch s on yz(front + 39 mm) { o = circle(d: bore_d + 1.75 mm, center: mid) }
