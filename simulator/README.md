@@ -63,7 +63,7 @@ Push on 350 W from the battery, straight from the full 3D runs:
 
 The old-mouth run wobbled by about 8%, and finer meshes are kinder to the old mouth, so read the gain as a third or more.
 
-In the full ring, push at the same flow matched the page within 14% (0 to 5% in six of seven runs), and the power on top of the 2D runs was 40 to 66 W with the new mouths and 109 W with the old one. The page uses 52 W. Six plain tubes lose 10 to 24 W, and the page uses 17 W.
+In the full ring, push at the same flow matched the page within 14% (0 to 5% in seven of nine runs), and the power on top of the 2D runs was 40 to 66 W with the new mouths and 109 W with the old one. The page uses 52 W. The fishtail with and without dividers came out level on both ring shapes, still and moving, so the simpler one is printed. Six plain tubes lose 10 to 24 W, and the page uses 17 W.
 
 ### Blades (`pumps/pump.py`)
 
