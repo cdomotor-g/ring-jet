@@ -9,10 +9,10 @@ const withPump=(q,f)=>{usePump(q);const v=f();usePump(S.pm);return v};
 /* sliders: key, group, label, min, max, step, unit, get, set. lo/hi = what the flow runs covered */
 const C=[
 ["Din","g1","Front opening",120,210,2,"mm wide",p=>2*(p.Rin??76),(p,v)=>p.Rin=v/2,/*R_in*/],
-["Dt","g1","Bore at the slit",100,200,2,"mm wide",p=>2*(p.rt??76),(p,v)=>{const d=M.dims(p),k=d.re-d.Rm;p.rt=v/2;p.re=v/2+1.5+(p.s??12)+k},/*R_t*/],
+["Dt","g1","Bore at the slit",100,200,2,"mm wide",p=>2*(p.rt??76),(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.rt=v/2;p.re=v/2+1.5+(p.s??12)+k},/*R_t*/],
 ["Dout","g1","Outlet",130,280,2,"mm wide",p=>Math.round(2*M.dims(p).re),(p,v)=>p.re=v/2],
-["Lm","g1","Tail behind the slit",0,400,10,"mm long",p=>p.Lm??120,(p,v)=>{const d=M.dims(p),t=Math.tan(d.flare*Math.PI/180);p.Lm=v;p.re=d.Rm+(d.Lm>5?t*v:0)}],
-["s","g2","Slit width",6,30,.5,"mm",p=>p.s??12,(p,v)=>{const d=M.dims(p),k=d.re-d.Rm;p.s=v;p.re=d.rt+1.5+v+k}],
+["Lm","g1","Tail behind the slit",0,400,10,"mm long",p=>p.Lm??120,(p,v)=>{const d=M.dims(p),held=Math.abs(d.want-d.re)>1,t=Math.tan(d.flare*Math.PI/180);p.Lm=v;if(!held&&d.flare<6)p.re=Math.min(140,d.Rm+(d.Lm>5?t*v:0))}],
+["s","g2","Slit width",6,30,.5,"mm",p=>p.s??12,(p,v)=>{const d=M.dims(p),k=d.want-d.Rm;p.s=v;p.re=d.rt+1.5+v+k}],
 ["an","g2","Nose curve, outside",20,115,5,"mm long",p=>p.an??58,(p,v)=>p.an=v],
 ["kt","g2","Tail taper, outside",2,6,.2,"× (longer is gentler)",p=>p.kt??3.2,(p,v)=>p.kt=v],
 ["gap","g3","Inlet opening",18,34,1,"mm",p=>p.gap??20,(p,v)=>p.gap=v],
@@ -20,7 +20,7 @@ const C=[
 ["U","g4","Boat speed",0,1.5,.05,"",()=>S.U,(p,v)=>S.U=v],
 ["W","g4","Power",50,600,10,"W",()=>S.W,(p,v)=>S.W=v]];
 const IN=[["front","Front edge"],["outside","Outside wall"],["bore","Inside the tube"]];
-for(const c of C)$(c[1]).insertAdjacentHTML("beforeend",`<div class="ctl" id="w_${c[0]}"><label for="${c[0]}"><span>${c[2]}</span><output id="o_${c[0]}"></output></label><input type="range" id="${c[0]}" min="${c[3]}" max="${c[4]}" step="${c[5]}"></div>`);
+for(const c of C)$(c[1]).insertAdjacentHTML("beforeend",`<div class="ctl" id="w_${c[0]}"><label for="${c[0]}"><span>${c[2]}</span><output id="o_${c[0]}"></output></label><input type="range" id="${c[0]}" min="${c[3]}" max="${c[4]}" step="${c[5]}">${c[0]==="Dout"?'<p class="hint" id="n_Dout" hidden></p>':""}</div>`);
 $("intake").innerHTML=IN.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");
 $("basis").innerHTML=[["battery","Battery power"],["water","Water power"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");
 $("pre").innerHTML=PRE.map((q,i)=>`<button data-i="${i}">${esc(q.t)}</button>`).join("");
@@ -29,14 +29,16 @@ const pod=()=>({kind:"pod",rn:bestpod(),k:S.basis==="water"?M.dims(S.p).Rh/60:0}
 /* the plain jet is always given its best nozzle for the power and speed on show */
 let pc={};function bestpod(){const wide=S.basis==="water"?M.dims(S.p).Rh/60:0,k=[S.U,S.W,S.basis,wide,M.PUMP.eta].join();if(pc.k===k)return pc.v;let b=0,v=38;for(let r=30;r<=50;r+=1){const p={kind:"pod",rn:r,k:wide},t=M.run(p,0,S.W,S.basis).T+M.run(p,S.U,S.W,S.basis).T;if(t>b){b=t;v=r}}pc={k,v};return v}
 function picture(P,p){
-  const small=($("pic").clientWidth||700)<600,VW=small?400:900,VH=small?212:270,cy=VH/2,kk=Math.min((VW-(small?30:160))/(P.xe+60),(cy-6)/P.Rh),x0=(VW-P.xe*kk)/2,X=x=>(x0+x*kk).toFixed(1),Y=(r,g)=>(cy-g*r*kk).toFixed(1);
+  const small=($("pic").clientWidth||700)<600,VW=small?400:900,VH=small?212:270,cy=VH/2,kk=Math.min((VW-(small?30:160))/(P.xe+60),(cy-6)/P.Rx),x0=(VW-P.xe*kk)/2,X=x=>(x0+x*kk).toFixed(1),Y=(r,g)=>(cy-g*r*kk).toFixed(1);
   $("pic").setAttribute("viewBox",`0 0 ${VW} ${VH}`);let h="";
   const curve=(a,g)=>{const q=a.map(v=>[+X(v[0]),+Y(v[1],g)]);let d="M"+q[0].join(" ");for(let i=0;i<q.length-1;i++){const A=q[Math.max(i-1,0)],B=q[i],C=q[i+1],D=q[Math.min(i+2,q.length-1)],u=v=>v.toFixed(1);d+=`C${u(B[0]+(C[0]-A[0])/6)} ${u(B[1]+(C[1]-A[1])/6)} ${u(C[0]-(D[0]-B[0])/6)} ${u(C[1]-(D[1]-B[1])/6)} ${u(C[0])} ${u(C[1])}`}return d};
   const path=(a,g)=>a.map((q,i)=>(i?"L":"M")+X(q[0])+" "+Y(q[1],g)).join("");
   const sl=(a,g,c,w,o)=>`<path class="stream" d="${curve(a,g)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
+  /* the drawn water follows the tail only as far as real water would, and always runs forward */
+  const hold=M.holds(P.flare||0),out=P.Rm+(P.re-P.Rm)*hold,wd=P.Rm-P.rs,m=(P.rs+P.Rm)/2,L=P.xe-P.xj,jet=[[P.xj-6,m],[P.xj+Math.min(14,L*.3+6),m]];if(L>30)jet.push([P.xe,out-wd*.5]);jet.push([P.xe+60,out-wd*.45],[P.xe+120,out-wd*.35]);
   for(const g of[1,-1]){
-    for(const f of[.12,.42,.72])h+=sl([[-60,P.pod?P.Rh*f:(P.Rin+18)*f],[40,P.Rin*f],[P.xj,P.rt*f],[P.xe+90,P.re*f]],g,"#fff",1.6,.45);
-    const m=(P.rs+P.Rm)/2;h+=sl([[P.xj-6,m],[P.xj+20,m],[P.xe,P.re-(P.Rm-P.rs)*.5],[P.xe+120,P.re-(P.Rm-P.rs)*.3]],g,"#fff",Math.max(3,(P.Rm-P.rs)*kk*.5),.95);
+    for(const f of[.12,.42,.72])h+=sl([[-60,P.pod?P.Rh*f:(P.Rin+18)*f],[40,P.Rin*f],[P.xj,P.rt*f],[P.xe+90,out*f]],g,"#fff",1.6,.45);
+    h+=sl(jet,g,"#fff",Math.max(3,wd*kk*.5),.95);
     const mm=(P.Ri+P.Rop)/2,q=P.mouth;h+=sl(P.intake==="front"?[[-55,q[1]+4],[2,q[1]],[60,mm],[P.xb1,mm]]:P.intake==="outside"?[[P.xi-45,P.Rh+9],[P.xi+4,P.Rh+5],[q[0]+3,q[1]+2],[P.xb1-16,mm+3],[P.xb1,mm]]:[[P.xi-55,P.bore(P.xi)-9],[P.xi,P.bore(P.xi)-5],[q[0]+2,q[1]],[P.xb1-10,mm],[P.xb1,mm]],g,"#fff",3,.9);
     const pts=P.loops[0].flatMap(s=>s[1]);h+=`<path d="${path(pts,g)}Z" fill="#fff" fill-opacity=".97"/>`;
     /* duct inside the wall */
@@ -63,8 +65,9 @@ function line(id,D,xl,xt,yl,at){
 /* limits the flow runs covered */
 const LIM=/*LIM*/;
 function warn(p,c){
-  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",d.Lm>30?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"]];
+  const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"]];
   for(const[k,v,n]of w)if(v<LIM[k][0]-.3||v>LIM[k][1]+.3)o.push(n);
+  if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.05;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"Counted as if there were no tail.":"No flow run this steep yet: treat the push as a guess."}`}
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
   const sd=M.run(p,0,S.W,S.basis,c),q=2*sd.sT/Math.max(sd.T,1);
   if(p.intake!=="front")return`Only ${p.intake==="outside"?"two shapes have":"one shape has"} been run with the inlet here, so this is a rough guide.`;
@@ -73,6 +76,7 @@ function warn(p,c){
 let busy=0;function draw(){busy=0;usePump(S.pm);
   const p=S.p,c=M.at0(p),P=M.build(p),J=pod(),j=M.at0(J),f=M.at0(first);
   for(const q of C){const v=q[7](p),e=$(q[0]);if(+e.value!==v)e.value=v;$("o_"+q[0]).textContent=q[0]==="U"?`${fmt(v,2)} m/s, ${fmt(v*3.6,1)} km/h`:q[0]==="W"?`${v} W`:q[0]==="kt"?fmt(v,1)+" "+q[6]:(q[0]==="s"?+fmt(v,1):Math.round(v))+" "+q[6]}
+  {const d=M.dims(p),w=$("n_Dout"),x=Math.abs(d.want-d.re)>1;w.hidden=!x;if(x)w.textContent=d.Lm<1?"Held at the slit’s width: with no tail there is nothing to widen. Add some tail to open it.":`Held at ${Math.round(2*d.re)} mm: the tail is too short to go to ${Math.round(2*d.want)}. Add tail to open it further.`}
   $("w_xi").hidden=p.intake!=="outside";
   for(const b of $("intake").children)b.setAttribute("aria-pressed",b.dataset.k===p.intake);for(const b of $("basis").children)b.setAttribute("aria-pressed",b.dataset.k===S.basis);
   const same=q=>["Rin","rt","s","Lm","an","kt","gap","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
@@ -180,7 +184,7 @@ const keepAll=()=>{try{localStorage.ringjetSaved=JSON.stringify(SAVED)}catch(e){
 const same2=(a,b)=>JSON.stringify([tidy(a.p),a.pm])===JSON.stringify([tidy(b.p),b.pm]);
 function save(n){const q={n:n||"Shape "+(SAVED.length+1),p:{...S.p},pm:{...S.pm}},h=SAVED.find(s=>same2(s,q));if(h){$("smsg").textContent=`Already saved as “${h.n}”.`}else if(SAVED.length>=30){$("smsg").textContent="That’s 30 shapes, the most it keeps. Remove one first."}else{SAVED.push(q);$("smsg").textContent=`Saved as “${q.n}”. Tap its name below to change it.`;keepAll()}list();go()}
 $("save").onclick=()=>save();$("save2").onclick=()=>{save();$("copied").textContent=$("smsg").textContent};
-function mini(p){const P=M.build(p),k=Math.min(68/(P.xe+4),21/P.Rh),q=P.loops[0].flatMap(s=>s[1]),d=g=>q.map((v,i)=>(i?"L":"M")+(1+v[0]*k).toFixed(1)+" "+(23-g*v[1]*k).toFixed(1)).join("")+"Z";return`<svg viewBox="0 0 72 46" width="72" height="46" aria-hidden="true"><path d="${d(1)}${d(-1)}" fill="currentColor"/>${[1,-1].map(g=>`<rect x="${1+P.xb1*k}" y="${23-(g>0?P.Rop:-P.Ri)*k}" width="${80*k}" height="${(P.Rop-P.Ri)*k}" fill="var(--you)"/>`).join("")}</svg>`}
+function mini(p){const P=M.build(p),k=Math.min(68/(P.xe+4),21/P.Rx),q=P.loops[0].flatMap(s=>s[1]),d=g=>q.map((v,i)=>(i?"L":"M")+(1+v[0]*k).toFixed(1)+" "+(23-g*v[1]*k).toFixed(1)).join("")+"Z";return`<svg viewBox="0 0 72 46" width="72" height="46" aria-hidden="true"><path d="${d(1)}${d(-1)}" fill="currentColor"/>${[1,-1].map(g=>`<rect x="${1+P.xb1*k}" y="${23-(g>0?P.Rop:-P.Ri)*k}" width="${80*k}" height="${(P.Rop-P.Ri)*k}" fill="var(--you)"/>`).join("")}</svg>`}
 function list(){$("saved").innerHTML=SAVED.map((q,i)=>{const d=M.dims(q.p);return`<li>${mini(q.p)}<div><input aria-label="Name of this shape" maxlength="40" value="${esc(q.n)}" data-i="${i}"><small class="dim">${Math.round(2*d.rt)} mm bore, ${+fmt(d.s,1)} mm slit, ${esc(mouth(q.pm).t.toLowerCase())} mouths</small><span class="acts"><button data-a="load" data-i="${i}">Load</button><button data-a="del" data-i="${i}">Remove</button></span></div></li>`}).join("");$("none").hidden=SAVED.length>0}
 $("saved").oninput=e=>{const i=e.target.dataset.i;if(SAVED[i]){SAVED[i].n=e.target.value||"Shape";keepAll();go()}};
 $("saved").onclick=e=>{const{a,i}=e.target.dataset;if(a==="load"){S.p={...SAVED[i].p};S.pm={...SAVED[i].pm};go();toTop()}if(a==="del"){gone=[i,SAVED.splice(i,1)[0]];keepAll();list();$("smsg").innerHTML=`Removed “${esc(gone[1].n)}”. <button data-a="undo">Undo</button>`;go()}};

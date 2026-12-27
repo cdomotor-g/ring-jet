@@ -37,7 +37,7 @@ const V3D=cv=>{
   function draw(){
     if(!P)return;const dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),R=[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy],as=W/H,f=2.6,
-      hw=P.xe/2*Math.abs(cy)+P.Rh*Math.abs(sy),hh=P.Rh*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rh)*.8)/zoom,cx=P.xe/2,zn=D*.05,zf=D*4+P.xe,A=(zf+zn)/(zn-zf),B=2*zf*zn/(zn-zf);
+      hw=P.xe/2*Math.abs(cy)+P.Rx*Math.abs(sy),hh=P.Rx*(cp+.25)+P.xe/2*Math.abs(sy)*Math.abs(sp),D=(Math.max(hw*f/as,hh*f)*1.1+Math.max(P.xe/2*Math.abs(sy),P.Rx)*.8)/zoom,cx=P.xe/2,zn=D*.05,zf=D*4+P.xe,A=(zf+zn)/(zn-zf),B=2*zf*zn/(zn-zf);
     /* view = R*(p-c) moved back by D; projection f/aspect, f */
     const m=[];for(let c=0;c<3;c++){const x=R[c*3],y=R[c*3+1],z=R[c*3+2];m.push(x*f/as,y*f,z*A,-z)}const tx=-R[0]*cx,ty=-R[1]*cx,tz=-R[2]*cx-D;m.push(tx*f/as,ty*f,tz*A+B,-tz);
     gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.uniformMatrix4fv(loc.m_,false,m);gl.uniformMatrix3fv(loc.r_,false,R);gl.uniform3f(loc.c_,cx,0,0);gl.uniform1f(loc.d_,D);
