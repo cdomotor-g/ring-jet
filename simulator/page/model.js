@@ -25,6 +25,7 @@ const M = (() => {
     const tail=smooth(xs,Rh,xe,re+TE,30).map(([x,r])=>{const o=x<d[0][0]?P.Rop:x>P.xj?0:interp(x,d);return[x,Math.max(r,o+1.4)]});
     tail[29][1]=re+TE;return a.concat(tail);
   }
+  const pick=k=>k<0?36:k;                                // no room for that opening: take the widest that fits
   function build(p){
     const P=dims(p),S=[],{Lb,Rin,rt,rs,Rm,re,Ri,Rop,Rh,xb1,xb2,xj,xe}=P;
     const seg=(n,a)=>S.push([n,a]),rev=a=>a.slice().reverse();
@@ -43,13 +44,13 @@ const M = (() => {
     }else{
       const nose=ell(P.an,rtip,P.an,Rh-rtip,90,180,26),xi=P.xi;
       if(P.intake==="outside"){
-        const ramp=smooth(xi,Rh,xb1-6,Ri,40),lr=Rh-4.5,k=ramp.findIndex(q=>q[1]<lr-P.gap),xl=ramp[k][0];
+        const ramp=smooth(xi,Rh,xb1-6,Ri,40),lr=Rh-4.5,k=pick(ramp.findIndex(q=>q[1]<lr-P.gap)),xl=ramp[k][0];
         seg("inside",[[xb1,Ri],ramp[39]]);seg("inside",rev(ramp));if(xi>P.an+1)seg("outside",[[xi,Rh],[P.an,Rh]]);
         seg("outside",nose);seg("bore",bell);seg("bore",bore);back();seg("outside",rev(hull(P,xl+26,Rh)));
         seg("outside",ell(xl+26,lr,26,Rh-lr,90,180,14));seg("inside",ell(xl+12,lr,12,lr-Rop,180,270,10));
         seg("inside",[[xl+12,Rop],[xb1,Rop]]);seg("suction",[[xb1,Rop],[xb1,Ri]]);P.mouth=[xl,(lr+ramp[k][1])/2];
       }else{
-        const ramp=smooth(xi,P.bore(xi),xb1-6,Rop,40),lr=P.bore(xi)+2.4,k=ramp.findIndex(q=>q[1]>lr+P.gap),xl=ramp[k][0];
+        const ramp=smooth(xi,P.bore(xi),xb1-6,Rop,40),lr=P.bore(xi)+2.4,k=pick(ramp.findIndex(q=>q[1]>lr+P.gap)),xl=ramp[k][0];
         seg("inside",[[xb1,Ri],[xl+14,Ri]]);seg("inside",ell(xl+14,lr,14,Ri-lr,90,180,10));seg("bore",ell(xl+22,lr,22,lr-P.bore(xl+22),180,270,14));
         seg("bore",lin(xl+22,xj,26).map(x=>[x,P.bore(x)]));back();seg("outside",rev(hull(P,P.an,Rh)));seg("outside",nose);seg("bore",bell);
         if(xi>Lb+1)seg("bore",lin(Lb,xi,12).map(x=>[x,P.bore(x)]));

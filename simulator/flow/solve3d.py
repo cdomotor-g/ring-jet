@@ -73,6 +73,7 @@ if __name__=="__main__":
     C2=Case(a);xy=z['xy'];cells=[[int(v) for v in q if v>=0] for q in z['cells']];ed=edges(C2,xy,cells)
     keep,tm=poly3(c,P,xy,cells,ed);C3=Case(c);V=C3.vol();zn=np.load(c+"/mesh.npz")['zone'];Af=V[zn].sum()/((P['xb2']-P['xb1'])*1e-3)*12;ub=Q0/Af*P.get('dir',1)
     f=open(c+"/constant/fvOptions").read();open(c+"/constant/fvOptions","w").write(re.sub(r"Ubar \([^)]*\)",f"Ubar ({ub} 0 0)",f))
+    f=open(c+"/system/fvSchemes").read();open(c+"/system/fvSchemes","w").write(f.replace("Gauss linear 1;}\n","Gauss linear 1;grad(p) Gauss linear;}\n",1))    # a limited pressure slope loses push at the pump edges on this coarser mesh
     f=open(c+"/system/controlDict").read();open(c+"/system/controlDict","w").write(f.replace("writeInterval 25","writeInterval 30"))
     t=C2.times()[-1]
     for nm in("U","p","k","omega","nut"):

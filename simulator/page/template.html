@@ -121,7 +121,7 @@ function picture(P,p){
   h+=lab(48,P.bore(48),2*Math.round(P.Rin)+' mm')+(P.Lm>30?lab(P.xe,P.re,Math.round(2*P.re)+" mm",1):"");
   $("pic").innerHTML=h;
 }
-const vs=(a,b)=>{const d=(a/b-1)*100;return Math.abs(d)<4?"level with a plain jet":`${Math.abs(d).toFixed(0)}% ${d>0?"more":"less"} than a plain jet`};
+const vs=(a,b)=>{if(a<=0)return"more drag than push";if(b<=0)return"a plain jet only drags here";const d=(a/b-1)*100;return Math.abs(d)<4?"level with a plain jet":`${Math.abs(d).toFixed(0)}% ${d>0?"more":"less"} than a plain jet`};
 function speeds(p,c){return Array.from({length:16},(_,i)=>{const r=M.run(p,i/10,S.W,S.basis,c);return[i/10,r.T,r.sT]})}
 function line(id,D,xl,xt,yl,at){
   const el=$(id),W=el.clientWidth||340,H=270,l=34,r=14,t=16,b=36,xs=D[0].d.map(q=>q[0]),x0=xs[0],x1=xs[xs.length-1],ym=Math.max(10,...D.flatMap(s=>s.d.map(q=>q[1])))*1.08,y0=Math.min(0,...D.flatMap(s=>s.d.map(q=>q[1])));

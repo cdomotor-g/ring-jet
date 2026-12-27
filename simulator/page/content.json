@@ -225,7 +225,56 @@
   "rnd4": "Random mix 5",
   "rnd5": "Random mix 6"
  },
- "r3d": [],
- "d3h": "",
- "d3p": ""
+ "r3d": [
+  {
+   "g": "Standing still",
+   "n": "Best standing still",
+   "v": 43.49760533169449,
+   "c": "--you"
+  },
+  {
+   "g": "Standing still",
+   "n": "Best moving",
+   "v": 45.79475511430243,
+   "c": "--you"
+  },
+  {
+   "g": "Standing still",
+   "n": "Best for its weight",
+   "v": 45.67781552865569,
+   "c": "--you"
+  },
+  {
+   "g": "Standing still",
+   "n": "First design",
+   "v": 39.92121512400894,
+   "c": "--first"
+  },
+  {
+   "g": "At 3.6 km/h (1 m/s)",
+   "n": "Best standing still",
+   "v": 21.741470287825436,
+   "c": "--you"
+  },
+  {
+   "g": "At 3.6 km/h (1 m/s)",
+   "n": "Best moving",
+   "v": 27.826807384296345,
+   "c": "--you"
+  },
+  {
+   "g": "At 3.6 km/h (1 m/s)",
+   "n": "Best for its weight",
+   "v": 26.796454805984606,
+   "c": "--you"
+  },
+  {
+   "g": "At 3.6 km/h (1 m/s)",
+   "n": "First design",
+   "v": 22.9167053979231,
+   "c": "--first"
+  }
+ ],
+ "d3h": "3D check",
+ "d3p": "With six separate pumps, push at the same flow matched the quick runs within 6%. But the plain, blunt pump mouths in these runs wasted about twice the power assumed above, so 350 W gives about 21% less push. A plain jet uses the same pumps, so expect it to lose as well."
 }

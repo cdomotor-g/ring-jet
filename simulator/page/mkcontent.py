@@ -13,16 +13,21 @@ dict(t="Long flared tail",c="Looks right, works badly. Water stalls in the middl
 presets=[dict(t="First design",p={}),dict(t="Best moving",p=g("best_speed")),dict(t="Best standing still",p=g("best_still")),dict(t="Best for its weight",p=g("best_light")),dict(t="Long flared tail",p=g("mix")),dict(t="Wide slit",p=g("wide1")),dict(t="Inlet in the wall",p=g("out70")),dict(t="Inlet inside the tube",p=g("bore60"))],
 lim=dict(Rin=[60,98],rt=[50,96],s=[6,30],Lm=[0,400],fl=[-2,4],an=[40,115],kt=[2.6,6],gap=[18,34]),
 names=dict(base="First design",s6="Thin slit, 6 mm",s20="Slit 20 mm",s30="Slit 30 mm",L0="No tail",L60="Short tail",L300="Long tail",in96="Wide front",th60="Narrow throat",vent="Throat, then opens",flare="Flared tail",kt6="Gentle outside taper",an110="Long nose",gap34="Big inlet opening",out70="Inlet in wall, forward",out200="Inlet in wall, back",bore60="Inlet inside tube",t20="No tail, 20 mm slit",t30="No tail, 30 mm slit",t30f="No tail, 30 mm, smooth outside",mix="Long flared tail",s20L="20 mm slit, long flare",combo1="Mixed ideas 1",combo2="Mixed ideas 2",small="Small tube",big="Big tube",pod30="Plain jet, 60 mm",pod38="Plain jet, 77 mm",pod45="Plain jet, 90 mm",pod50="Plain jet, 100 mm",twin="Two slits",recirc="Inlet behind the slit",new1="Refined 1",new2="Refined 2",new3="Refined 3",new4="Refined 4, large",new5="Refined 5",wide1="Wide slit, wide tube",wide2="Wide slit, no tail",best_still="Best standing still",best_speed="Best moving",best_light="Best for its weight",**{f"rnd{i}":f"Random mix {i+1}" for i in range(6)}))
-# 3D checks, put on 350 W: the 2D figure from the page's model, corrected by how far push and power moved in 3D (pump housing loss is simulated in 3D, assumed in 2D)
-import glob,subprocess
-js="const M=require('%s/model.js'),F=require('%s/../results/fit.json');M.setFit(F);const q=JSON.parse(process.argv[1]);console.log(JSON.stringify(q.map(r=>M.run(r[0],r[1],r[2],'battery').T)))"%(H,H)
-run=lambda l:json.loads(subprocess.check_output(["node","-e",js,json.dumps(l)]));C["r3d"]=[];C["d3h"]=C["d3p"]="";D={}
+# 3D checks, put on 350 W straight from the 3D runs: push/flow^2 and power/flow^3 taken as straight lines in speed/flow between the two speeds run
+import glob
+C["r3d"]=[];C["d3h"]=C["d3p"]="";D={}
 for f in glob.glob(H+"/../results/runs3d/*.json"):
-    r=json.load(open(f));n,u=os.path.basename(f)[:-5].rsplit("_u",1);kp=r["Pw"]/(r["two_d"]["Pw"]+46.7);D[n,u]=(r["T"]/r["two_d"]["T"],kp,run([[r["p"],r["U"] if u!="0" else 0,350/kp]])[0]*r["T"]/r["two_d"]["T"])
+    r=json.load(open(f));n,u=os.path.basename(f)[:-5].rsplit("_u",1);t=r["two_d"];T3=(r["T"]+r["far"])/2
+    D[n,u]=dict(k=T3/t["T"],gap=abs(r["far"]-r["T"]),loss=r["Pw"]-t["Pw"],p3=(r["U"],T3,r["Pw"]),p2=(r["U"],t["T"],t["Pw"]+46.7))
+def at350(n,k,U):
+    (a,T0,P0),(b,T1,P1)=D[n,"0"][k],D[n,"100"][k];q=1.
+    for _ in range(60):z=(U/q-a)/(b-a);q=(129.5/(P0+(P1-P0)*z))**(1/3)
+    return(T0+(T1-T0)*z)*q*q
 if len(D)==8:
+    for (n,u),v in D.items():v['v2'],v['v3']=(at350(n,k,int(u)/100) for k in('p2','p3'))
     for u,g in(("0","Standing still"),("100","At 3.6 km/h (1 m/s)")):
-        pj=max(run([[dict(kind="pod",rn=r),int(u)/100,350] for r in range(30,51)]))
-        for n,t in(("best_still","Best standing still"),("best_speed","Best moving"),("best_light","Best for its weight"),("base","First design")):C["r3d"].append(dict(g=g,n=t,v=D[n,u][2],c="--first" if n=="base" else "--you"))
-        C["r3d"].append(dict(g=g,n="Plain jet",v=pj,c="--jet"))
-print({k:[round(x,2) for x in v] for k,v in D.items()})
+        for n,t in(("best_still","Best standing still"),("best_speed","Best moving"),("best_light","Best for its weight"),("base","First design")):C["r3d"].append(dict(g=g,n=t,v=D[n,u]["v3"],c="--first" if n=="base" else "--you"))
+    L=[v["loss"] for v in D.values()];q=1-sum(v["v3"]/v["v2"] for v in D.values())/8;e=max(abs(v["k"]-1) for v in D.values())
+    C["d3h"]="3D check";C["d3p"]=f"With six separate pumps, push at the same flow matched the quick runs within {e*100:.0f}%. But the plain, blunt pump mouths in these runs wasted about twice the power assumed above, so 350 W gives about {q*100:.0f}% less push. A plain jet uses the same pumps, so expect it to lose as well."
+print({k:{a:round(b,2) for a,b in v.items() if a[0]!='p'} for k,v in sorted(D.items())})
 json.dump(C,open(H+"/content.json","w"),ensure_ascii=False,indent=1)
