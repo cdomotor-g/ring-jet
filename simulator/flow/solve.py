@@ -37,7 +37,7 @@ def mesh1(P,h,bt,nf):
         k=(round(p[0],3),round(p[1],3))
         if k not in C:C[k]=m.addPoint(p[0]*1e-3,p[1]*1e-3,0,.01)
         return C[k]
-    names={k:[] for k in WALLS};fine={0:[],1:[],2:[]};loops=[];fans=[]
+    names={k:[] for k in (*WALLS,*P.get('ports',()))};fine={0:[],1:[],2:[]};loops=[];fans=[]
     for L in opened(P):
         ids=[]
         for n,q,fl in [z for s_ in L for z in pieces(*s_)]:
@@ -50,12 +50,18 @@ def mesh1(P,h,bt,nf):
             fine[fl].append(c)
         loops.append(ids)
         a=np.vstack([q[:-1] for _,_,q,_ in ids]);ar=np.sum(a[:,0]*np.roll(a[:,1],-1)-np.roll(a[:,0],-1)*a[:,1]);sg=1 if ar>0 else -1
-        for (c,n,q,_),(c2,n2,q2,_) in zip(ids,ids[1:]+ids[:1]):
+        for (c,n,q,_),(c2,n2,q2,_) in zip(ids,ids[1:]+(ids[:1] if not(P.get('axis') and L[0][1][0][1]==0) else [])):
             d1,d2=q[-1]-q[-2],q2[1]-q2[0];t=np.degrees(np.arctan2(d1[0]*d2[1]-d1[1]*d2[0],d1@d2))*sg
             if t>35:fans.append(pt(q[-1]))
     p0=m.addPoint(G['X0'],0,0,.08);p1=m.addPoint(G['X1'],0,0,.05);p2=m.addPoint(G['X1'],G['R'],0,.1);p3=m.addPoint(G['X0'],G['R'],0,.1)
     ou=m.addLine(p1,p2);tp=m.addLine(p2,p3);il=m.addLine(p3,p0)
-    ax=[m.addLine(p0,p1)];m.addPlaneSurface([m.addCurveLoop([ax[0],ou,tp,il])]+[m.addCurveLoop([c for c,*_ in l]) for l in loops])
+    ax=[];q=p0;on=[]                                 # solids that touch the centre line cut it into pieces
+    for l,L in zip(loops,opened(P)):
+        if P.get('axis') and L[0][1][0][1]==0:on.append((L[0][1][0][0],l,pt(L[0][1][0]),pt(L[-1][1][-1])))
+    walk=[]
+    for _,l,a,b in sorted(on,key=lambda t:t[0]):ax.append(m.addLine(q,a));walk+=[ax[-1]]+[c for c,*_ in l];q=b
+    ax.append(m.addLine(q,p1));walk.append(ax[-1])
+    m.addPlaneSurface([m.addCurveLoop([*walk,ou,tp,il])]+[m.addCurveLoop([c for c,*_ in l]) for l in loops if not any(l is o[1] for o in on)])
     m.synchronize();W=[c for k in WALLS for c in names[k]]
     def th(cs,s0,d0,d1):
         i=f.add("Distance");f.setNumbers(i,"CurvesList",cs);f.setNumber(i,"Sampling",300);t=f.add("Threshold")
@@ -165,9 +171,9 @@ class Case:
             t=rd(d+n);i=t.index('(',t.index('}'));return t[i+1:t.rindex(')')]
         s.pts=nums(lst("points"),1);s.own=np.array(lst("owner").split(),int);s.nb=np.array(lst("neighbour").split(),int)
         fc=[x.split('(')[1].split() for x in lst("faces").split(')') if '(' in x];s.b={m[0]:(int(m[1]),int(m[2])) for m in re.findall(r"(\w+)\s*\{[^}]*?nFaces\s+(\d+);\s*startFace\s+(\d+);",rd(d+"boundary"))}
-        F=np.array([q+q[-1:]*(4-len(q)) for q in fc],int);p=s.pts[F];n=np.array([len(q) for q in fc]);q=np.where((n==3)[:,None],p[:,:3].mean(1),p.mean(1))
+        n=np.array([len(q) for q in fc]);m=max(4,n.max());F=np.array([q+q[-1:]*(m-len(q)) for q in fc],int);p=s.pts[F];q=(p*(np.arange(m)<n[:,None])[...,None]).sum(1)/n[:,None]
         cr=np.cross(p-q[:,None],np.roll(p,-1,1)-q[:,None])/2;W=np.linalg.norm(cr,axis=2);s.Sf=cr.sum(1);s.Cf=(((p+np.roll(p,-1,1)+q[:,None])/3)*W[...,None]).sum(1)/np.maximum(W.sum(1),1e-30)[:,None]
-        s.nc=s.own.max()+1;A=np.linalg.norm(s.Sf,axis=1);cn=np.zeros(s.nc);cc=np.zeros((s.nc,3))
+        s.nc=int(max(s.own.max(),s.nb.max()))+1;A=np.linalg.norm(s.Sf,axis=1);cn=np.zeros(s.nc);cc=np.zeros((s.nc,3))
         for o,ii in((s.own,slice(None)),(s.nb,slice(0,len(s.nb)))):np.add.at(cc,o,(s.Cf*A[:,None])[ii]);np.add.at(cn,o,A[ii])
         s.Cc=cc/cn[:,None]
     def vol(s):
@@ -206,5 +212,5 @@ def result(c,P,U,Q=Q0,sectors=72,extra=()):
     return dict(U=U,Q=Q,T=float(m[0]),Pw=float(m[1]),far=float(m[2]),spreadT=float(sp[0]/max(abs(m[0]),10)),spreadP=float(sp[1]/m[1]),hist=[round(x,2) for x in a[:,0]],histP=[round(x,1) for x in a[:,1]],histfar=[round(x,1) for x in a[:,2]],wall={k:round(float(v),3) for k,v in r[3].items()},pump_force=round(r[6],3),friction=round(float(r[4]),3),pmin=round(r[7],1),cells=int(C.nc),its=r[0])
 if __name__=="__main__":
     c,p,U=sys.argv[1],json.loads(sys.argv[2]),float(sys.argv[3]);h=float(sys.argv[4]) if len(sys.argv)>4 else 1.3;it=int(sys.argv[5]) if len(sys.argv)>5 else 1000
-    t0=time.time();P=make(p);setup(c,P,U,h,it);t1=time.time();rc=sh(c,"simpleFoam","log.s");r=result(c,P,U)
+    t0=time.time();P=make(p);six=6 if p.get('kind')=='tube' else 1;setup(c,P,U,h,it,Q0/six);t1=time.time();rc=sh(c,"simpleFoam","log.s");r=result(c,P,U,sectors=72*six)      # a tube run is one of six tubes; the numbers are for all six
     r.update(rc=rc,p=p,h=h,tmesh=round(t1-t0),tsolve=round(time.time()-t1));json.dump(r,open(c+"/res.json","w"));print(os.path.basename(c),json.dumps(r))

@@ -117,7 +117,16 @@ def recirc(p):
     tail=smooth(xe-150,Rh,xe,Rm+TE,30);seg("outside",[[70,Rh],tail[0]]);seg("outside",tail);seg("bore",[[xe,Rm+TE],[xe,Rm]],2);seg("bore",[[xe,Rm],[xi+45,Rm]])
     seg("inside",smooth(230,Rop,xi+45,Rm,30)[::-1]);seg("inside",[[230,Rop],[220,Rop]]);seg("suction",[[220,Rop],[220,Ri]])
     return dict(p,loops=[L],dir=-1,xe=xe,xj=xj,Rm=Rm,re=Rm,rs=rs,rt=rt,s=p.get('s',12.),Rh=Rh,Ri=Ri,Rop=Rop,xb1=140.,xb2=220.,Lm=xe-xj)
-SPECIAL=dict(twin=twin,recirc=recirc)
+def tube(p):
+    """one pump of the plain jet: a straight round tube with a rounded mouth, the motor and hub on the centre line, and a round nozzle of radius rn"""
+    rn=p.get('rn',15.5);rm,rb,hub,wt=p.get('rm',27.),17.,6.5,3.;xf=p.get('xf',37.);x1=p.get('x1',58.);x2=x1+31.5;xt=x2+14;xe=x2+p.get('Ln',60.);L=[];B=[];f=p.get('fr',9.)
+    seg=lambda T,n,a,f=0:T.append((n,np.asarray(a,float),f))
+    seg(L,"inside",smooth(xf,rm,x1-2,rb,30)[::-1]);seg(L,"inside",ell(xf,rm+4,12,4,270,180,14));seg(L,"outside",ell(xf,rm+4,12,wt+2,180,90,14));seg(L,"outside",smooth(xf,rm+9,xe,rn+TE,40))
+    seg(L,"bore",[[xe,rn+TE],[xe,rn]],2);seg(L,"inside",smooth(x2+4,rb,xe,rn,30)[::-1],1);seg(L,"inside",[[x2+4,rb],[x1-2,rb]])
+    c=x1-12.5;a=c-36;seg(B,"inside",ell(a,0,14,14,180,90,18));seg(B,"inside",[[a,14],[c,14]]);seg(B,"inside",smooth(c,14,x1,hub,14));seg(B,"inside",[[x1,hub],[x2,hub]]);t=np.radians(np.linspace(90,0,16));seg(B,"inside",np.c_[x2+14*np.cos(t),hub*np.sin(t)*(1-1e-12)])
+    B[0][1][0]=[a-14,0.];B[-1][1][-1]=[x2+14,0.]
+    return dict(p,loops=[L,B],axis=True,pod=True,dir=1,xe=xe,xj=xe,Rm=rn,rs=0.,s=rn,Rh=rm+9,Ri=hub,Rop=rb,xb1=x1,xb2=x2,Lm=0.,te=TE,re=rn)
+SPECIAL=dict(tube=tube,twin=twin,recirc=recirc)
 def poly(L):
     a=[]
     for _,q,_f in L:a+=q[:-1].tolist()
