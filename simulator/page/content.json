@@ -1,7 +1,7 @@
 {
- "title": "Better pump mouths and blades lift the push by a third or more, but a plain jet still leads",
- "intro": "Move the sliders to reshape the motor. Every figure is set against a plain jet using the same power.",
- "flowh": "What the water does",
+ "title": "Ring-jet simulator",
+ "intro": "Reshape the motor and see what it does to the push. Every figure is set against a plain jet on the same power, and so far the plain jet leads.",
+ "flowh": "Every flow picture",
  "trust": [
   {
    "h": "From flow simulation",
@@ -9,14 +9,16 @@
     "Push and water power for 48 shapes, standing still and moving, 124 runs",
     "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half",
     "Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them",
-    "The plain jet with the same new mouth, three nozzle sizes",
+    "The plain jet with its own smooth mouth, three nozzle sizes",
     "Between the runs, the page fills the gaps with a fitted curve. The shaded band on the chart shows how sure it is"
    ]
   },
   {
-   "h": "Assumed",
+   "h": "Assumed or filled in",
    "l": [
-    "Motors and speed controllers pass on 71% of the battery power. With the blades, that makes 43% overall",
+    "Two of the pump mouths were run on one pump only, so their loss in the full ring is filled in from the ones run both ways",
+    "The motor speed shown is filled in between the blade runs",
+    "Motors and speed controllers pass on 71% of the battery power, unless you move that slider. With the new blades, that makes 43% overall",
     "Weight: surface area times a set wall thickness, plus half a kilo of motors",
     "The plain jet is one straight tube, always given its best nozzle size. On water power it is scaled up to the ring’s width by calculation"
    ]
@@ -26,7 +28,8 @@
    "l": [
     "Nothing has been built or put in water",
     "Intake grilles, the motor holders, the mount and the boat’s own drag are left out",
-    "Slits narrower than 6 mm, and more than six pumps"
+    "Slits narrower than 6 mm, and more than six pumps",
+    "The live water is a rough picture for looking at. No push figure uses it"
    ]
   }
  ],
@@ -70,6 +73,21 @@
    "t": "Two slits in a row",
    "c": "No better than one, and heavier.",
    "f": "twin.jpg"
+  },
+  {
+   "t": "Pump mouth shapes, old and new",
+   "c": "The green walls steer each pump’s water. The new ones curve, so it spreads like a fishtail into the slit.",
+   "f": "mouth_shape.jpg"
+  },
+  {
+   "t": "First design, full 3D",
+   "c": "Cut through two of the six pumps, standing still, with the old pump mouths. Here darker blue is faster.",
+   "f": "first_3d.jpg"
+  },
+  {
+   "t": "The very first run",
+   "c": "A slice of the first design with the paths the water takes. Here darker blue is faster.",
+   "f": "first_look.jpg"
   }
  ],
  "presets": [
@@ -283,5 +301,87 @@
   }
  ],
  "d3h": "What the new mouths and blades did",
- "d3p": "Push on 350 W from the battery, straight from the 3D runs. The first design’s old push while moving is part estimate."
+ "d3p": "Push on 350 W from the battery, straight from the 3D runs. The first design’s old push while moving is part estimate. The live figures at the top come from a fitted curve, which reads about 3 N lower for the best ring while moving.",
+ "mouths": [
+  {
+   "k": "fish",
+   "t": "Fishtail",
+   "loss": 52,
+   "c": "The one in the print files. Run in the full ring."
+  },
+  {
+   "k": "pier",
+   "t": "Fishtail with dividers",
+   "loss": 55,
+   "c": "Run in the full ring. Level with the fishtail, and harder to print."
+  },
+  {
+   "k": "div",
+   "t": "Dividers, plain outlet",
+   "loss": 83,
+   "c": "Run on one pump. The loss in the ring is filled in."
+  },
+  {
+   "k": "lip",
+   "t": "Rounded lip, plain outlet",
+   "loss": 93,
+   "c": "Run on one pump. The loss in the ring is filled in."
+  },
+  {
+   "k": "old",
+   "t": "First printed",
+   "loss": 109,
+   "c": "Run in the full ring, standing still only."
+  }
+ ],
+ "blades": [
+  {
+   "k": "new",
+   "t": "New, thin edges",
+   "runs": [
+    {
+     "rpm": 5700,
+     "eff": 0.605,
+     "dp": 7690
+    },
+    {
+     "rpm": 6500,
+     "eff": 0.64,
+     "dp": 14063
+    }
+   ]
+  },
+  {
+   "k": "steep",
+   "t": "New, steeper",
+   "runs": [
+    {
+     "rpm": 5200,
+     "eff": 0.561,
+     "dp": 8417
+    }
+   ]
+  },
+  {
+   "k": "old",
+   "t": "First printed",
+   "runs": [
+    {
+     "rpm": 6500,
+     "eff": 0.505,
+     "dp": 9619
+    },
+    {
+     "rpm": 8000,
+     "eff": 0.534,
+     "dp": 20611
+    }
+   ],
+   "low": {
+    "rpm": 5000,
+    "eff": -0.537,
+    "dp": -1602
+   }
+  }
+ ]
 }
