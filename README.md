@@ -2,6 +2,8 @@
 
 A hollow electric boat motor. Six small pumps inside the tube wall push a ring of water out of a slit, and that ring drags more water through the open middle. Same idea as a bladeless fan. No exposed blades.
 
+**Try the simulator:** https://cdomotor-g.github.io/ring-jet/
+
 ![Cutaway](pictures/cutaway.png)
 
 ## Where it stands (December 2026)
