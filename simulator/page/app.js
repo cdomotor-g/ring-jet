@@ -1,7 +1,7 @@
 const FIT=/*FIT*/,PICS=/*PICS*/,PRE=/*PRE*/,R3=/*R3D*/,MOUTHS=/*MOUTHS*/,BLADES=/*BLADES*/;M.setFit(FIT);
 const $=i=>document.getElementById(i),B=M.BASE,clone=o=>({...o}),fmt=(v,d=0)=>(Math.abs(v)<.05?0:v).toFixed(d);
 const first={...B},esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const S={p:{...M.BASE,...PRE[1].p},U:1,W:350,basis:"battery",pm:{m:"fish",b:"new",r:0,mot:71},view:"shape"};
+const S={p:{...M.BASE,...PRE[1].p},U:1,W:350,basis:"battery",pm:{m:"fish",b:"new",r:0,mot:71},view:matchMedia("(prefers-reduced-motion:reduce)").matches?"shape":"water"};
 /* pump choices -> the two numbers the sums need: watts lost in the passages, and battery-to-water share */
 const mouth=q=>MOUTHS.find(m=>m.k===q.m)||MOUTHS[0],blade=q=>BLADES.find(b=>b.k===q.b)||BLADES[0],brun=q=>blade(q).runs[q.r]||blade(q).runs[0];
 const share=q=>Math.round(brun(q).eff*q.mot*10)/1000,usePump=q=>M.setPump({ring:mouth(q).loss,eta:share(q),wedge:q.m==="fish"||q.m==="pier"?.15:0});
@@ -137,7 +137,10 @@ $("mouths").onclick=e=>{const k=e.target.closest("button")?.dataset.k;if(k)setPm
 $("rpm").onclick=e=>{const k=e.target.dataset.r;if(k)setPm({r:+k})};$("mot").oninput=e=>setPm({mot:+e.target.value});
 
 /* ---- the picture at the top: outline, live water or 3D ---- */
-let v3=null,m3="cut";const VIEWS=[["shape","Outline"],["3d","3D","v3",(on,P)=>{if(!on)return;v3=v3||V3D($("gl"));if(v3)v3.show(P,m3);$("vnote").textContent=v3?"Drag to spin"+($("pool").classList.contains("big")?", pinch to zoom":"")+". Grilles, mount and pump mouths aren’t drawn.":"This browser can’t show the 3D view.";for(const b of $("m3").children)b.setAttribute("aria-pressed",b.dataset.k===m3)}]];
+let v3=null,m3="cut";let wt=null,who="you",wmsg=null;const VIEWS=[["water","Live water","vw",(on,P,p,c)=>{if(!on){if(wt)wt.stop();return}
+  const k=p2=>p2.k||1,J=pod(),me=who==="you",q=me?p:J,Q=M.run(q,S.U,S.W,S.basis,me?c:undefined).Q/k(q)**2;wt=wt||WATER($("wat"),m=>{wmsg=m;wnote()});wt.show(me?P:M.make({...J,k:0}),{Q:Q*1e9,U:S.U*1e3});for(const b of $("mw").children)b.setAttribute("aria-pressed",b.dataset.k===who);wnote()}],["shape","Outline"],["3d","3D","v3",(on,P)=>{if(!on)return;v3=v3||V3D($("gl"));if(v3)v3.show(P,m3);$("vnote").textContent=v3?"Drag to spin"+($("pool").classList.contains("big")?", pinch to zoom":"")+". Grilles, mount and pump mouths aren’t drawn.":"This browser can’t show the 3D view.";for(const b of $("m3").children)b.setAttribute("aria-pressed",b.dataset.k===m3)}]];
+const wnote=()=>{if(S.view==="water")$("vnote").textContent=wmsg||"Rough live picture in slow motion. The push figures don’t use it. Orange is pumped water, white is dragged along. Tap to drop ink."};
+$("mw").innerHTML=[["you","Your shape"],["jet","Plain jet"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("mw").onclick=e=>{const k=e.target.dataset.k;if(k){who=k;go()}};
 $("m3").innerHTML=[["cut","Cut open"],["whole","Whole"],["glass","See-through"]].map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("m3").onclick=e=>{const k=e.target.dataset.k;if(k){m3=k;go()}};
 $("view").innerHTML=VIEWS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");$("view").hidden=VIEWS.length<2;
 function show(P,p,c){

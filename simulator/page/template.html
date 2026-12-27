@@ -54,7 +54,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .stage{position:relative}#vnote{font-size:12.5px;line-height:1.3;margin:0;color:#fff;max-width:none}#vnote:empty{display:none}
 .stage canvas{display:block;width:100%;aspect-ratio:400/212;touch-action:pan-y;cursor:grab;border-radius:8px}.stage canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px}[hidden]{display:none!important}
 .over{position:absolute;left:0;bottom:4px;display:flex;gap:5px}.over button{min-height:36px;padding:3px 10px;font-size:13.5px;background:#06303ecc;color:#fff;border-color:transparent}.over button[aria-pressed=true]{background:#fff;color:#0c2129}
-.big .stage canvas{aspect-ratio:auto;height:62dvh;touch-action:none}
+#wat{cursor:crosshair}.big .stage canvas{aspect-ratio:auto;height:min(62dvh,100vw);touch-action:none}
 .pool.big{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center}.pool.big .wrap{width:100%;max-width:none}.lock{overflow:hidden}
 @media(max-height:480px){.pool:not(.big){position:static}[id^=s-]{scroll-margin-top:14px}}
 @media(min-width:700px){.stage canvas{aspect-ratio:900/300}}
@@ -73,6 +73,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
 <div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
+<div id="vw" hidden><canvas id="wat" role="img" aria-label="Live moving water round your shape. A rough picture."></canvas><div class="over" id="mw" role="group" aria-label="Which one to watch"></div></div>
 <div id="v3" hidden><canvas id="gl" tabindex="0" role="img" aria-label="3D view of your shape. Drag to spin it."></canvas><div class="over" id="m3" role="group" aria-label="3D style"></div></div></div><p id="vnote"></p></div>
 <div class="nums" aria-live="polite">
 <div><span id="l1">Push, standing still</span><b id="n1"></b><i id="c1"></i></div>
@@ -113,6 +114,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100vw;height:100dv
 <dialog id="pdlg" aria-label="Flow picture"><img id="pimg" alt=""><p id="pcap"></p><div class="acts"><button id="pprev">Back</button><button id="pnext">Next</button><button id="pclose">Close</button></div></dialog>
 <script id="model">/*MODEL*/</script>
 <script id="v3d">/*V3D*/</script>
+<script id="water">/*WATER*/</script>
 <script id="search">/*SEARCH*/</script>
 <script>{
 /*APP*/
