@@ -17,7 +17,7 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 | Motors | six 2838 350 KV waterproof brushless, 22.2 V |
 | Parts | about A$1,470, in three stages |
 
-**A plain jet still pushes harder.** With the same pumps and power it gives about 65 N standing still and 50 N at 1 m/s. The best ring shape found so far gives 58 N and 39 N, and weighs twice as much.
+**A plain jet still pushes harder.** With the same pumps and power it gives about 65 N standing still and 50 N at 1 m/s. The best ring shape found so far gives 59 N and 42 N, and weighs twice as much.
 
 ## New pump mouths and blades
 

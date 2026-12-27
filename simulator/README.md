@@ -50,9 +50,20 @@ Twelve shapes on one pump in 3D, all at 17.7 L/s for the six. The number is the 
 | The first printed shape | 133 W |
 | Plain blunt hole | 457 W |
 
-The top three are level within the scatter of the runs. The mouth exactly as printed, with a shallower lip, wastes 65 W. One of the twelve (a small 4 mm lip) never settled.
+The top three are level within the scatter of the runs. The mouth exactly as printed, with a shallower lip, wastes 65 W. One of the twelve (a small 4 mm lip) never settled. Finer meshes (1.25 mm in place of 1.6 mm) give lower waste all round but the same answer: 57 W for the fishtail, 55 W for the fishtail with dividers and 110 W for the first printed shape.
 
-In the full ring, push at the same flow matched the page within 14% (0 to 5% in four of five runs), and the power on top of the 2D runs was 40 to 66 W. The page uses 52 W. Six plain tubes lose 10 to 24 W, and the page uses 17 W.
+Push on 350 W from the battery, straight from the full 3D runs:
+
+| | Standing still | At 1 m/s |
+|---|---|---|
+| First design, old mouths and blades | 38 N | 19 N (part estimate: the old mouth was not run while moving) |
+| First design, new mouths and blades | 54 N | 32 N |
+| Best ring shape, new mouths and blades | 59 N | 42 N |
+| Plain jet, new mouth and blades, best nozzle | 65 N | 49 N |
+
+The old-mouth run wobbled by about 8%, and finer meshes are kinder to the old mouth, so read the gain as a third or more.
+
+In the full ring, push at the same flow matched the page within 14% (0 to 5% in six of seven runs), and the power on top of the 2D runs was 40 to 66 W with the new mouths and 109 W with the old one. The page uses 52 W. Six plain tubes lose 10 to 24 W, and the page uses 17 W.
 
 ### Blades (`pumps/pump.py`)
 

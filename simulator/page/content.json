@@ -1,5 +1,5 @@
 {
- "title": "Better pump mouths and blades lift the push by a third, but a plain jet still leads",
+ "title": "Better pump mouths and blades lift the push by a third or more, but a plain jet still leads",
  "intro": "Move the sliders to reshape the motor. Every figure is set against a plain jet using the same power.",
  "flowh": "What the water does",
  "trust": [
@@ -7,7 +7,7 @@
    "h": "From flow simulation",
    "l": [
     "Push and water power for 48 shapes, standing still and moving, 124 runs",
-    "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring",
+    "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half",
     "Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them",
     "The plain jet with the same new mouth, three nozzle sizes",
     "Between the runs, the page fills the gaps with a fitted curve. The shaded band on the chart shows how sure it is"
@@ -236,52 +236,52 @@
   {
    "g": "Standing still",
    "n": "First design, before",
-   "v": 40,
+   "v": 38.104736420571484,
    "c": "--first"
   },
   {
    "g": "Standing still",
    "n": "First design, now",
-   "v": 52,
+   "v": 53.97783920502612,
    "c": "--you"
   },
   {
    "g": "Standing still",
-   "n": "Best moving, now",
-   "v": 58,
+   "n": "Best ring, now",
+   "v": 59.24922558943832,
    "c": "--you"
   },
   {
    "g": "Standing still",
    "n": "Plain jet, now",
-   "v": 65,
+   "v": 64.69880431448655,
    "c": "--jet"
   },
   {
    "g": "At 3.6 km/h (1 m/s)",
    "n": "First design, before",
-   "v": 40,
+   "v": 19.217212664707368,
    "c": "--first"
   },
   {
    "g": "At 3.6 km/h (1 m/s)",
    "n": "First design, now",
-   "v": 52,
+   "v": 31.52290848113917,
    "c": "--you"
   },
   {
    "g": "At 3.6 km/h (1 m/s)",
-   "n": "Best moving, now",
-   "v": 58,
+   "n": "Best ring, now",
+   "v": 41.52446138080181,
    "c": "--you"
   },
   {
    "g": "At 3.6 km/h (1 m/s)",
    "n": "Plain jet, now",
-   "v": 65,
+   "v": 48.921190401833734,
    "c": "--jet"
   }
  ],
- "d3h": "",
- "d3p": ""
+ "d3h": "What the new mouths and blades did",
+ "d3p": "Push on 350 W from the battery, straight from the 3D runs. The first design’s old push while moving is part estimate."
 }

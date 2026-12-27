@@ -2,10 +2,10 @@
 import json,os
 H=os.path.dirname(os.path.abspath(__file__));g=lambda n:{k:v for k,v in json.load(open(H+f"/../results/runs/{n}_u0.json"))['p'].items()}
 C=dict(
-title="Better pump mouths and blades lift the push by a third, but a plain jet still leads",
+title="Better pump mouths and blades lift the push by a third or more, but a plain jet still leads",
 intro="Move the sliders to reshape the motor. Every figure is set against a plain jet using the same power.",
 flowh="What the water does",
-trust=[dict(h="From flow simulation",l=["Push and water power for 48 shapes, standing still and moving, 124 runs","Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring","Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them","The plain jet with the same new mouth, three nozzle sizes","Between the runs, the page fills the gaps with a fitted curve. The shaded band on the chart shows how sure it is"]),
+trust=[dict(h="From flow simulation",l=["Push and water power for 48 shapes, standing still and moving, 124 runs","Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half","Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them","The plain jet with the same new mouth, three nozzle sizes","Between the runs, the page fills the gaps with a fitted curve. The shaded band on the chart shows how sure it is"]),
 dict(h="Assumed",l=["Motors and speed controllers pass on 71% of the battery power. With the blades, that makes 43% overall","Weight: surface area times a set wall thickness, plus half a kilo of motors","The plain jet is one straight tube, always given its best nozzle size. On water power it is scaled up to the ring’s width by calculation"]),
 dict(h="Not tested",l=["Nothing has been built or put in water","Intake grilles, the motor holders, the mount and the boat’s own drag are left out","Slits narrower than 6 mm, and more than six pumps"])],
 pics=[dict(t="Pump mouths, old and new",c="The old mouths let the water tear off the walls, the dark blue patches. The new ones fan out like a fishtail and waste half as much.",f="mouth_flow.jpg"),dict(t="First design",c="The slit jet hugs the tail and drags some water through the middle.",f="first.jpg"),dict(t="Best while moving",c="Smaller and narrower, with a short tail. A faster jet and far less drag.",f="best_speed.jpg"),dict(t="Plain jet",c="The one to beat. One tube, one nozzle, half the weight.",f="plain.jpg"),
@@ -29,6 +29,6 @@ if have("fish_b0","fish_b1","drawn_b0"):
     for U,g in((0,"Standing still"),(1,"At 3.6 km/h (1 m/s)")):
         for n,l,h,e,c in rows:C["r3d"].append(dict(g=g,n=n,v=at350(l,h,U,e),c=c))
         C["r3d"].append(dict(g=g,n="Plain jet, now",v=max(at350(l,h,U,NEW) for l,h in tubes),c="--jet"))
-    C["d3h"]="What the new mouths and blades did";C["d3p"]="Push on 350 W from the battery, straight from the 3D runs."
+    C["d3h"]="What the new mouths and blades did";C["d3p"]="Push on 350 W from the battery, straight from the 3D runs. The first design’s old push while moving is part estimate."
 for q in C["r3d"]:print(q["g"][:9],q["n"],round(q["v"],1))
 json.dump(C,open(H+"/content.json","w"),ensure_ascii=False,indent=1)
