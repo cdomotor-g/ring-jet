@@ -22,18 +22,28 @@ The button **Run this shape for real** opens a filled-in request (an issue) on G
 
 ## How it works
 
-1. `flow/shape.py` draws the motor from eleven numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back and inside curve. `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (300 random shapes, no difference).
+1. `flow/shape.py` draws the motor from twelve numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back, inside curve and jet angle. `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (600 random shapes, no difference).
 2. `flow/solve.py` meshes it (gmsh) and runs the water flow (OpenFOAM 1912, k-omega SST, 5 degree wedge). The pump is a block of water pushed so that 17.7 L/s goes through. Push is measured twice, on the walls and from the wake far behind, and the two must agree.
 3. `flow/batch.py` runs a list of shapes four at a time. `flow/extend.py` gives slow ones more time.
-4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn.
+4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn. `flow/steep.py` then sets how steep a tail can get before the water lets go of it.
 5. `flow/solve3d.py` and `flow/check3d.py` repeat the winners in 3D.
 6. `pumps/` tests the pump mouths and blades. `pumps/collect.py` boils those runs down for the page.
 
-Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs5.json`, `fit.py`, `check3d.py`, then build the page.
+Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs7.json`, `extend.py` for the slow ones, `fit.py`, `steep.py`, `check3d.py`, then build the page.
 
-`jobs6.json` is ready but **not run yet**: 40 runs of steep tails and curved or sloped insides. The shapes whose names start with `ho`, and `theirs`, stay out of the first fit to test it.
+`jobs6.json` holds steep tails and curved or sloped insides, `jobs7.json` the angled jets, `jobs8.json` shapes the best-shape finder picked, run to check it. `fit.py --hide theirs,ho16,ho9,ho_ja15` leaves four of them out and predicts them, as an honest test:
 
-Needs: OpenFOAM 1912, gmsh 4.13 (Python), numpy, scipy, matplotlib, Pillow, node.
+| Hidden shape, 130 W in the water | Standing still | 1 m/s | 1.5 m/s |
+|---|---|---|---|
+| Wide outlet, no tail | 23% low | 21% low | 20% low |
+| Tail at 16° | 15% high | 5% low | 7% low |
+| Curved inside, tail at 6° | level | 5% high | 19 N against 13 N (that run never fully settled) |
+| Jet 15° inward, small tail | 4% high | 3% low | 26% low |
+| Five shapes picked by the finder (`jobs8.json`) | within 6% | within 5% | within 6% |
+
+All nine are in the fit now. The finder's picks showed that an earlier fit promised up to 30% too much on the move for narrow slits. It learned the effect of speed in units of the jet's own power, and the runs say it is about the same newtons and watts for any slit. Water stays on the tail to about 12° a side, and by 30° the tail does nothing.
+
+Needs: OpenFOAM 1912, gmsh 4.13 or 5.0 (Python), numpy, scipy, Pillow, node.
 
 ## What came out
 
@@ -41,10 +51,10 @@ On 350 W of battery power, with the fishtail pump mouths and thin-edged blades:
 
 | Shape | Push still | Push at 1 m/s | Push per kilo |
 |---|---|---|---|
-| First design | 54 N | 32 N | 9.9 N |
-| Best standing still | 58 N | 39 N | 12.8 N |
-| Best moving | 58 N | 39 N | 14.3 N |
-| Best for its weight | 59 N | 37 N | 15.1 N |
+| First design | 53 N | 34 N | 9.7 N |
+| Best standing still | 59 N | 34 N | 13.0 N |
+| Best moving | 58 N | 39 N | 14.2 N |
+| Best for its weight | 58 N | 36 N | 14.9 N |
 | Plain jet, best nozzle | 65 N | 50 N | 33 N |
 
 A plain jet still leads. It gains from the same mouths and blades, because its pumps are the same.
@@ -95,7 +105,7 @@ A run with twice the cells gave 63.7% against 64.5%. The lowest pressure stays f
 
 With plain blunt mouths, push at the same flow matched the 2D runs within 6%, but the mouths wasted 94 to 128 W against 46.7 W assumed. 3D runs need `grad(p) Gauss linear` (set in `solve3d.py`). A limited pressure slope loses push at the pump edges.
 
-Twelve runs never settled. They are marked in `table.csv` and not used.
+Some runs never settled. They are marked in `table.csv` and not used.
 
 ## What is on the page
 
@@ -108,9 +118,11 @@ Twelve runs never settled. They are marked in `table.csv` and not used.
 | Saved shapes | `app.js` | Kept in that browser only. A copied link carries the shape |
 | Shape download | `app.js` | A solid look-alike (STL) with no pumps or passages in it |
 
-**Inside slope and curve.** The slope is set by the front opening, the bore and the length between them, so it moves the front opening too. The curve swells or hollows the wall halfway. No curved wall has been run yet, so the page draws the curve, warns, and leaves it out of the push figures.
+**Inside slope and curve.** The slope is set by the front opening, the bore and the length between them, so it moves the front opening too. The curve swells or hollows the wall halfway. The runs say it hardly matters standing still (within a few newtons from 8 mm hollow to 12 mm swollen), and a big swell or a steep slope loses most of the push at 1.5 m/s.
 
-**Steep tails.** A tail can close by at most 15 degrees and open by at most 45, so with no tail the outlet is the slit's own width. The jet starts to let go of the wall at about 4.5 degrees a side and has fully let go by 15, and then the wide outlet stops helping. The page used to count the full outlet there and read about twice too high. The rule comes from published figures for flared outlets, not from our own runs, so the page shows a wider "give or take" for steep tails.
+**Jet angle.** From 12 degrees outward to 30 inward the push moves by a few newtons. Standing still, 10 degrees inward is as good as straight. At 1.5 m/s a slight outward aim is as good or a touch better, and inward loses a few newtons.
+
+**Steep tails.** A tail can close by at most 15 degrees and open by at most 45, so with no tail the outlet is the slit's own width. The runs show the jet staying on the wall to about 12 degrees a side. By 30 the tail does nothing. Above 12 the page blends between a 12 degree tail and no tail (`split` in `model.js`), with limits set by `flow/steep.py`.
 
 **Pump mouths left off.** The plain blunt hole isn't offered: it wasted 457 W on one pump alone but 94 to 128 W in the full ring, so its figure can't be trusted.
 

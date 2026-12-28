@@ -6,7 +6,8 @@
   {
    "h": "From flow simulation",
    "l": [
-    "Push and water power for 48 shapes, standing still and moving, 124 runs",
+    "Push and water power for 79 shapes, standing still and moving, 203 runs",
+    "Tested on nine shapes hidden from the fit, on the same power. The five that the best-shape finder picked came within 6%. The four odd ones were harder: the wide outlet with no tail read about 20% low, and two others missed by a quarter to a half at 1.5 m/s. All nine are in the fit now",
     "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half",
     "Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them",
     "The plain jet with its own smooth mouth, three nozzle sizes",
@@ -68,6 +69,31 @@
    "t": "Inlet in the side wall",
    "c": "Works, but the turn into the pumps costs power.",
    "f": "out70.jpg"
+  },
+  {
+   "t": "Wide outlet, no tail",
+   "c": "With no tail, the outlet is just the slit. The jet leaves as a plain ring and closes in behind.",
+   "f": "wide_outlet.jpg"
+  },
+  {
+   "t": "Tail at 30°",
+   "c": "Too steep. The jet lets go at once and ignores the tail.",
+   "f": "steep_tail.jpg"
+  },
+  {
+   "t": "Tail at 16°",
+   "c": "Close to the limit. The jet just holds on to the tail, then swings back in.",
+   "f": "tail_16.jpg"
+  },
+  {
+   "t": "Jet aimed 30° inward",
+   "c": "The ring of water meets sooner, but part of its speed is spent sideways.",
+   "f": "jet_in30.jpg"
+  },
+  {
+   "t": "Curved inside, 12 mm in",
+   "c": "The wall swells into the tube. Push hardly changes standing still, and drops at speed.",
+   "f": "curved_inside.jpg"
   },
   {
    "t": "Two slits in a row",
@@ -185,7 +211,7 @@
   ],
   "fl": [
    -2,
-   4
+   12
   ],
   "an": [
    40,
@@ -198,9 +224,48 @@
   "gap": [
    18,
    34
+  ],
+  "ib": [
+   -8,
+   18
+  ],
+  "ja": [
+   -15,
+   30
   ]
  },
  "names": {
+  "theirs": "Wide outlet, no tail",
+  "st8": "Tail at 8°",
+  "st12": "Tail at 12°",
+  "st20": "Tail at 20°",
+  "st30": "Tail at 30°",
+  "st45": "Tail at 44°",
+  "st12L": "Long tail at 12°",
+  "in12": "Curved inside, 12 mm in",
+  "in6": "Curved inside, 6 mm in",
+  "inm8": "Hollowed inside, 8 mm",
+  "in18": "Curved inside, 18 mm in",
+  "in10w": "Curved inside, no tail",
+  "sl100": "Funnel front",
+  "slm": "Inside widens to the slit",
+  "ho16": "Tail at 16°",
+  "ho9": "Curved inside, 6° tail",
+  "jam12": "Jet 12° outward",
+  "ja10": "Jet 10° inward",
+  "ja20": "Jet 20° inward",
+  "ja30": "Jet 30° inward",
+  "ja25_nt": "Jet 25° inward, no tail",
+  "ja20_w": "Jet 20° inward, wide slit",
+  "jam12_fl": "Jet 12° outward, flared tail",
+  "jam15_st": "Jet 15° outward, steep tail",
+  "ja25_b": "Jet 25° inward, wide bore",
+  "ho_ja15": "Jet 15° inward, mixed",
+  "fd_all": "Finder pick, all-round",
+  "fd_speed": "Finder pick, moving",
+  "fd_still": "Finder pick, standing still",
+  "fd2_all": "Finder pick 2, all-round",
+  "fd2_speed": "Finder pick 2, moving",
   "base": "First design",
   "s6": "Thin slit, 6 mm",
   "s20": "Slit 20 mm",

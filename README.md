@@ -31,7 +31,7 @@ The pump mouths now fan out like a fishtail into the slit, and the blades have t
 
 ## The simulator
 
-48 shapes and 124 flow runs, with sliders to try your own. See [`simulator/`](simulator/).
+79 shapes and 203 flow runs, with sliders to try your own. See [`simulator/`](simulator/).
 
 ## What's in here
 

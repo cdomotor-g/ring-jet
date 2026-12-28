@@ -71,7 +71,7 @@ const LIM=/*LIM*/;
 function warn(p,c){
   const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"],["ib",d.ib,"inside curve"],["ja",d.ja,"jet angle"]];
   for(const[k,v,n]of w)if(LIM[k]&&v<LIM[k][0]-.3||LIM[k]&&v>LIM[k][1]+.3)o.push(n);
-  if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.05;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"Counted as if there were no tail.":"No flow run this steep yet: treat the push as a guess."}`}
+  if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.15;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"The runs on steep tails agree.":"This is between the steep tails that were run, so allow a few newtons either way."}`}
   if(p.ib&&!M.knows())return"The inside curve hasn’t been run yet. The drawing and the live water show it, but the push figures leave it out.";
   if(p.ja&&!M.knows(13))return"Angled jets haven’t been run yet. The push figures only count the narrower gap the water squeezes through, not how it mixes.";
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
@@ -179,7 +179,7 @@ $("find").onclick=()=>{
   W0.onmessage=e=>{const m=e.data;if(m.t){$("prog").value=m.t;return}W0.terminate();W0=null;before=S.p;S.p=snap(m.p,keep);
     const J=pod(),u=g==="speed"?U:0,a=M.run(S.p,u,S.W,S.basis),b=M.run(J,u,S.W,S.basis),k=g==="kilo",x=k?a.T/M.mass(S.p):a.T,y=k?b.T/M.mass(J):b.T;
     done(`<b>${k?fmt(x,1)+" N per kilo":fmt(x)+" N"} ${g==="speed"?`at ${fmt(U*3.6,1)} km/h`:"standing still"}</b>, ${vs(x,y)}. Best of ${m.n.toLocaleString("en-AU")} shapes, and now on the sliders. It’s an estimate between the flow runs, give or take ${fmt(Math.max(1,2*a.sT/a.T*100))}%.<span class="acts"><button data-a="save">Save it</button><button data-a="back">Put mine back</button></span>`);go()};
-  W0.postMessage({fit:{T:FIT.T,P:FIT.P,pod:FIT.pod},pump:{...M.PUMP},W:S.W,basis:S.basis,U,goal:g,keep});
+  W0.postMessage({fit:{T:FIT.T,P:FIT.P,pod:FIT.pod,steep:FIT.steep},pump:{...M.PUMP},W:S.W,basis:S.basis,U,goal:g,keep});
 };
 function done(h){$("find").textContent="Find it";$("prog").hidden=true;$("fres").innerHTML=h}
 $("fres").onclick=e=>{const a=e.target.dataset.a;if(a==="save"){save(GOALS.find(q=>q[0]===goal)[1]+", found")}if(a==="back"&&before){S.p=before;$("fres").textContent="Your shape is back.";go()}};

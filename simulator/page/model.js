@@ -91,13 +91,13 @@ const M = (() => {
       return{r:p3+.8*.5*RHO*(Vm*Vm-Ve*Ve)*(Ae>Am?1:1.25),p2,Vm,Ve,Mj}};
     let a=0,b=6;for(let i=0;i<40;i++){const c=(a+b)/2;res(c).r>0?a=c:b=c}
     const V2=a,o=res(V2),m=RHO*(V2*As+Q),Jex=mix*m*o.Ve+(1-mix)*RHO*(V2*V2*As+Vj*Vj*Aj);
-    return{T:Jex-m*U-q*sq(d.Rh)*.1,P:Q*(.5*RHO*Vj*Vj*1.08/Math.cos(d.ja*Math.PI/180)**2+o.p2-q*.85+250*(Q/Q0)**2),V2};
+    return{T:Jex-m*U-q*sq(d.Rh)*.1,P:Q*(.5*RHO*Vj*Vj*1.08*(1+Math.tan(d.ja*Math.PI/180)**2*Math.exp(-d.Lm/20))+o.p2-q*.85+250*(Q/Q0)**2),V2};
   }
   /* Water only follows a wall that opens gently. Past a few degrees it lets go, and a tail it has let go of does no more than no tail at all.
-     Until runs say better: full effect to 4.5 degrees a side, none from 15. Published cones: best recovery at 3.5 to 5 degrees in total for long ones (NASA CR-2299) and separation starting around 9 to 12 in total (NACA TN 2888, flat walls), so this is if anything generous. The 15 is ASSUMED. */
-  const HOLD=[4.5,15],holds=f=>{const t=clip((f-HOLD[0])/(HOLD[1]-HOLD[0]),0,1);return 1-t*t*(3-2*t)};
-  const split=p=>{if(p.kind==="pod")return null;const d=dims(p);if(d.flare<=HOLD[0])return null;const w=holds(d.flare),f=Math.min(d.flare,6);
-    return{w,a:{...p,re:d.Rm+Math.tan(f*Math.PI/180)*d.Lm},b:{...p,Lm:0,re:d.Rm},rim:Math.PI*(Math.max((d.re+TE)**2-d.Rh**2,0)*.8+(1-w)*(d.re**2-d.Rm**2)*.2)/1e6}};
+     The runs: water stays on to about 12 degrees a side (st8, st12, ho16), and from 25 to 30 the tail does nothing (st30, st45). flow/steep.py finds the two upper limits and the drag of the rim, and fit.json carries them. */
+  const HOLD=[12.2,30,26],RIM=[.8,0],holds=(f,i=1)=>{const t=clip((f-HOLD[0])/(HOLD[i]-HOLD[0]),0,1);return 1-t*t*(3-2*t)};
+  const split=p=>{if(p.kind==="pod")return null;const d=dims(p);if(d.flare<=HOLD[0])return null;const w=holds(d.flare),v=holds(d.flare,2),f=HOLD[0];
+    return{w,v,a:{...p,re:d.Rm+Math.tan(f*Math.PI/180)*d.Lm},b:{...p,Lm:0,re:d.Rm},rim:Math.PI*(Math.max((d.re+TE)**2-d.Rh**2,0)*RIM[0]+(1-w)*(d.re**2-d.Rm**2)*RIM[1])/1e6}};
   /* jet momentum (N) and jet power (W) at Q0: the units the corrections are learned in */
   const scale=p=>{const A=p.kind==="pod"?Math.PI*(p.rn/1e3)**2:(d=>Math.PI*(d.Rm**2-d.rs**2)/1e6)(dims(p)),V=Q0/A;return[RHO*Q0*V,RHO*Q0*V*V/2]};
   const feat=p=>{const d=dims(p);return[(d.Rin-80)/14,(d.rt-76)/12,Math.log(d.s/14)/.55,d.Lm/150,d.flare*Math.min(d.Lm,120)/120/2.5,(d.an-60)/60,(d.kt-3.5)/2.5,(d.gap-22)/12,d.intake==="outside"?1.3:0,d.intake==="bore"?1.3:0,d.intake==="outside"?d.xi/150:0,d.ib/8,d.ja/12]};
@@ -106,18 +106,19 @@ const M = (() => {
     let mu=G.m,v=1;for(let i=0;i<k.length;i++)mu+=k[i]*G.a[i];for(let i=0;i<k.length;i++){let t=0;for(let j=0;j<k.length;j++)t+=G.Ki[i][j]*k[j];v-=k[i]*t}
     return[mu,G.sd*Math.sqrt(Math.max(v,0)),Math.max(...k)]}
   const raw=p=>{const x=feat(p);return{T:FIT.T.map(G=>gp(G,x)),P:FIT.P.map(G=>gp(G,x))}};
-  let FIT=null;const setFit=f=>FIT=f;
-  const LO=.1,HI=1.5;
-  function at0(p){                                       // corrections at 0.1 and 1.5 m/s, plus how far 1.0 m/s sits off the straight line between them
+  let FIT=null;const setFit=f=>{FIT=f;if(f.steep){HOLD[1]=f.steep.hold[0];HOLD[2]=f.steep.hold[1];RIM[0]=f.steep.rim[0];RIM[1]=f.steep.rim[1]}};   // the steep-tail numbers come from flow/steep.py
+  /* Standing still, the correction goes with the jet's own push and power. What moving adds is about the same newtons and watts for a narrow slit as for a wide one, so that part has its own fixed units. */
+  const LO=.1,HI=1.5,MOVE=[30,60];
+  function at0(p){                                       // correction at 0.1 m/s, what going to 1.5 m/s adds to it, and how far 1.0 m/s sits off the straight line between them
     if(p.kind==="pod"){const o={};for(const k of["T","P"])o[k]=[0,1,2].map(i=>{const T=FIT.pod[k][i],r=FIT.pod.rn;const j=clip(r.findIndex(v=>v>=p.rn),1,r.length-1),t=(p.rn-r[j-1])/(r[j]-r[j-1]);return[T[j-1]+(T[j]-T[j-1])*t,0,1]});return o}
     const sp=split(p);if(sp){const a=raw(sp.a),b=raw(sp.b);return{T:a.T,P:a.P,sp:{...sp,A:a,B:b}}}
     return raw(p);
   }
   function q0(p,u,c){
-    if(c.sp){const{a,b,w,A,B,rim}=c.sp,x=q0(a,u,A),y=q0(b,u,B),m=k=>x[k]*w+y[k]*(1-w),e=k=>Math.hypot(m("s"+k),Math.abs(x[k]-y[k])*.5*Math.sqrt(4*w*(1-w)),.08*Math.abs(y[k])*(1-w));return{T:m("T")-.5*RHO*u*u*rim,P:m("P"),sT:e("T"),sP:e("P")}}
+    if(c.sp){const{a,b,A,B,rim}=c.sp,x=q0(a,u,A),y=q0(b,u,B),m=(k,w)=>x[k]*w+y[k]*(1-w),e=(k,w)=>Math.hypot(m("s"+k,w),Math.abs(x[k]-y[k])*.5*Math.sqrt(4*w*(1-w)),.08*Math.abs(y[k])*(1-w));return{T:m("T",c.sp.w)-.5*RHO*u*u*rim,P:m("P",c.sp.v),sT:e("T",c.sp.w),sP:e("P",c.sp.v)}}
                                     // push and water power at Q0 for speed ratio u
-    const I=ideal(p,u),[nT,nP]=scale(p),t=(u-LO)/(HI-LO),b=clip(t*(1-t)/.2296,-.2,1.1),mix=k=>c[k][0][0]+(c[k][1][0]-c[k][0][0])*t+c[k][2][0]*b,sd=k=>Math.hypot(c[k][0][1]*(1-t),c[k][1][1]*t,c[k][2][1]*b);
-    return{T:I.T+nT*mix("T"),P:I.P+nP*mix("P"),sT:nT*sd("T"),sP:nP*sd("P")};
+    const I=ideal(p,u),[nT,nP]=scale(p),t=(u-LO)/(HI-LO),b=clip(t*(1-t)/.2296,-.2,1.1),on=(k,n,m)=>n*c[k][0][0]+m*(c[k][1][0]*t+c[k][2][0]*b),sd=(k,n,m)=>Math.hypot(n*c[k][0][1],m*c[k][1][1]*t,m*c[k][2][1]*b);
+    return{T:I.T+on("T",nT,MOVE[0]),P:I.P+on("P",nP,MOVE[1]),sT:sd("T",nT,MOVE[0]),sP:sd("P",nP,MOVE[1])};
   }
   const PUMP={ring:52,pod:17,eta:.43,wedge:.15};          // what the page's pump choices change (setPump). Defaults FROM THE 3D RUNS: extra loss at Q0 (W) with the fishtail mouth, ring and six plain tubes. eta = blades .605 (simulated) x motor and controller .71 (ASSUMED)
   const lossOf=p=>p.kind==="pod"||p.kind==="tube"?PUMP.pod:PUMP.ring,setPump=o=>Object.assign(PUMP,o);
@@ -132,6 +133,6 @@ const M = (() => {
   }
   const knows=(n=12)=>FIT.T[0].w.length>=n;                 // has the inside curve (12) or the jet angle (13) been run yet?
   const near=p=>Math.max(at0(p).T[0][2]);
-  return{lift,HOLD,holds,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
+  return{lift,MOVE,HOLD,RIM,holds,split,BASE,Q0,PUMP,setPump,lossOf,dims,build,pod,make,area,mass,ideal,scale,feat,setFit,at0,q0,run,near,knows};
 })();
 if(typeof module!=="undefined")module.exports=M;
