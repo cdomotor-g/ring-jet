@@ -61,10 +61,11 @@ function warn(p,c){
   if(p.ib&&!M.knows())return"The inside curve hasn’t been run yet. The drawing and the live water show it, but the push figures leave it out.";
   if(p.ja&&!M.knows(13))return"Angled jets haven’t been run yet. The push figures only count the narrower gap the water squeezes through, not how it mixes.";
   if(FIT.runs.some(r=>!r.p.kind&&sameAs(r.p,p)))return""; /* this very shape was run */
+  const far=(l,a,b)=>(l||[]).some(q=>q[1]<a||q[1]>b);if(far(p.ci,-11,9))o.push("inside curve");if(far(p.co,-16,31))o.push("outside curve");
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
   const sd=M.run(p,0,S.W,S.basis,c),q=2*sd.sT/Math.max(sd.T,1);
   if(p.intake!=="front")return`Only two shapes have been run with the inlet here, so this is a rough guide.`;
-  return q>.13?`No flow run close to this mix. Push could be off by about ${Math.round(q*100)}%.`:"";
+  return q>.13?`Rough figures: no flow run is close to this mix. Push could be off by about ${Math.round(Math.min(q,1)*100)}%.`:"";
 }
 let busy=0;function draw(){busy=0;usePump(S.pm);
   const p=S.p,c=M.at0(p),P=M.build(p),J=pod(),j=M.at0(J),f=M.at0(first);
@@ -77,7 +78,7 @@ let busy=0;function draw(){busy=0;usePump(S.pm);
   $("bnote").textContent=S.basis==="battery"?`What the battery supplies to six small pumps. ${fmt(M.PUMP.eta*100)}% of it reaches the water.`:"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);
-  const gu=M.fancy(S.p)&&!FIT.T2?"~":"";$("n1").textContent=gu+fmt(a.T)+" N";$("c1").textContent=vs(a.T,b.T);$("l2").textContent=`Push at ${fmt(S.U*3.6,1)} km/h`;$("n2").textContent=gu+fmt(a1.T)+" N";$("c2").textContent=vs(a1.T,b1.T);$("n3").textContent=gu+fmt(a.T/m,1)+" N";$("c3").textContent=vs(a.T/m,b.T/mj);
+  const gu=M.fancy(S.p)&&warn(S.p,M.at0(S.p))?"~":"";$("n1").textContent=gu+fmt(a.T)+" N";$("c1").textContent=vs(a.T,b.T);$("l2").textContent=`Push at ${fmt(S.U*3.6,1)} km/h`;$("n2").textContent=gu+fmt(a1.T)+" N";$("c2").textContent=vs(a1.T,b1.T);$("n3").textContent=gu+fmt(a.T/m,1)+" N";$("c3").textContent=vs(a.T/m,b.T/mj);
   const rr=realOf(p),rv=rr&&[real2(rr,0),real2(rr,S.U)],w=rv&&rv[0]!=null&&rv[1]!=null?`This shape has its own real run: ${fmt(rv[0])} N standing still, ${fmt(rv[1])} N at ${fmt(S.U*3.6,1)} km/h. The big figures are the sliders’ guess.`:warn(p,c);$("flag").hidden=!w;$("flagt").textContent=w;
   if(drag)return;       // while a finger is down only the drawing and the big figures follow it
   const you=speeds(p,c),jet=speeds(J,j),fd=speeds(first,f);$("h1c").textContent=`Push as the boat speeds up, on ${S.W} W`;
@@ -159,17 +160,17 @@ new ResizeObserver(()=>document.documentElement.style.setProperty("--ph",$("pool
 const GOALS=[["still","Standing still"],["speed","Moving"],["all","A bit of both"],["kilo","For its weight"]];let goal="all",W0=null,before=null;
 const goals=()=>{for(const b of $("goal").children)b.setAttribute("aria-pressed",b.dataset.k===goal)};
 $("goal").innerHTML=GOALS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");goals();$("goal").onclick=e=>{const k=e.target.dataset.k;if(k){goal=k;goals()}};
-const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1),ib:r(p.ib||0,1),ja:r(p.ja||0,1)};o.re=r(p.re-(p.rt+p.s+M.lift(p.ja))+(o.rt+o.s+M.lift(o.ja)),.5);if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
+const snap=(p,q)=>{const r=(v,s)=>Math.round(v/s)*s,o={...B,Rin:r(p.Rin,1),rt:r(p.rt,1),s:r(p.s,.5),Lm:r(p.Lm,5),an:r(p.an,5),kt:+r(p.kt,.2).toFixed(1),gap:r(p.gap,1),ib:r(p.ib||0,1),ja:r(p.ja||0,1)};o.re=r(p.re-(p.rt+p.s+M.lift(p.ja))+(o.rt+o.s+M.lift(o.ja)),.5);if(M.fancy(p)){const m=q=>M.dims({...q,re:null}).Rm,w=p.re-m(p);if(p.J)o.J=p.J.map(j=>[r(j[0],5),r(j[1],.5),r(j[2],1)]);if(p.th)o.th=r(p.th,1);if(p.e)o.e=r(p.e,5);o.re=r(m(o)+w,.5)}if(q){o.Rin=q.Rin;o.rt=q.rt}return o};
 $("find").onclick=()=>{
   if(W0){W0.terminate();W0=null;done("Stopped.");return}
-  const keep=$("keep").checked?{Rin:S.p.Rin??76,rt:S.p.rt??76}:null,U=S.U||1,g=goal,src=$("model").textContent+";"+$("search").textContent+`;onmessage=e=>{const o=e.data;M.setFit(o.fit);M.setPump(o.pump);const r=SEARCH(M,{...o,tick:t=>postMessage({t})});postMessage(r)}`;
+  const keep=$("keep").checked?{Rin:S.p.Rin??76,rt:S.p.rt??76}:null,U=S.U||1,g=goal,jets=$("many").checked?4:1,src=$("model").textContent+";"+$("search").textContent+`;onmessage=e=>{const o=e.data;M.setFit(o.fit);M.setPump(o.pump);const r=SEARCH(M,{...o,tick:t=>postMessage({t})});postMessage(r)}`;
   try{W0=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})))}catch(e){done("This browser won’t run the search.");return}
   $("find").textContent="Stop";$("prog").hidden=false;$("prog").value=0;$("fres").textContent="Trying shapes…";
   W0.onerror=()=>{W0=null;done("The search stopped with an error. Try again.")};
-  W0.onmessage=e=>{const m=e.data;if(m.t){$("prog").value=m.t;return}W0.terminate();W0=null;before=S.p;S.p=snap(m.p,keep);
-    const J=pod(),u=g==="speed"?U:0,a=M.run(S.p,u,S.W,S.basis),b=M.run(J,u,S.W,S.basis),k=g==="kilo",x=k?a.T/M.mass(S.p):a.T,y=k?b.T/M.mass(J):b.T;
-    done(`<b>${k?fmt(x,1)+" N per kilo":fmt(x)+" N"} ${g==="speed"?`at ${fmt(U*3.6,1)} km/h`:"standing still"}</b>, ${vs(x,y)}. Best of ${m.n.toLocaleString("en-AU")} shapes, and now on the sliders. It’s an estimate between the flow runs, give or take ${fmt(Math.max(1,2*a.sT/a.T*100))}%.<span class="acts"><button data-a="save">Save it</button><button data-a="back">Put mine back</button></span>`);go()};
-  W0.postMessage({fit:{T:FIT.T,P:FIT.P,pod:FIT.pod,steep:FIT.steep},pump:{...M.PUMP},W:S.W,basis:S.basis,U,goal:g,keep});
+  W0.onmessage=e=>{const m=e.data;if(m.t){$("prog").value=m.t;return}W0.terminate();W0=null;before=S.p;S.p=snap(m.p,keep);selJ=0;const val=p=>{const T=M.run(p,g==="speed"?U:0,S.W,S.basis).T;return g==="kilo"?T/M.mass(p):T},V=m.by.map(b=>val(b.p)),top=Math.max(...V),won=jl(S.p).length,vsn=n=>n===1?"One jet":["","","Two","Three","Four"][n]+" jets";
+    const J=pod(),u=g==="speed"?U:0,a=M.run(S.p,u,S.W,S.basis),b=M.run(J,u,S.W,S.basis),k=g==="kilo",jetline=m.by.length<2?"":`<div class="byj">${m.by.map((q,i)=>`<span>${vsn(q.J)}</span><i style="width:${Math.max(2,V[i]/top*100)}%"${q.J===won?' class="on"':""}></i><b>${fmt(V[i],k?1:0)} N</b>`).join("")}</div>${won===1?V[0]<top*.99?"One jet wins. More jets read a touch higher here, but by less than the figures can tell apart.":"More jets don’t help: the best shape has one.":`${vsn(won)} came out ahead.`} `,x=k?a.T/M.mass(S.p):a.T,y=k?b.T/M.mass(J):b.T;
+    done(`<b>${k?fmt(x,1)+" N per kilo":fmt(x)+" N"} ${g==="speed"?`at ${fmt(U*3.6,1)} km/h`:"standing still"}</b>, ${vs(x,y)}. Best of ${m.n.toLocaleString("en-AU")} shapes, and now on the sliders. It’s an estimate between the flow runs, give or take ${fmt(Math.max(1,2*a.sT/a.T*100))}%.${jetline}<span class="acts"><button data-a="save">Save it</button><button data-a="back">Put mine back</button></span>`);go()};
+  W0.postMessage({fit:{T:FIT.T,P:FIT.P,pod:FIT.pod,steep:FIT.steep,T2:FIT.T2,P2:FIT.P2},pump:{...M.PUMP},W:S.W,basis:S.basis,U,goal:g,keep,jets});
 };
 function done(h){$("find").textContent="Find it";$("prog").hidden=true;$("fres").innerHTML=h}
 $("fres").onclick=e=>{const a=e.target.dataset.a;if(a==="save"){save(GOALS.find(q=>q[0]===goal)[1]+", found")}if(a==="back"&&before){S.p=before;$("fres").textContent="Your shape is back.";go()}};

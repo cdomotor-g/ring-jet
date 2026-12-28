@@ -7,7 +7,7 @@ R=[]
 for f in sorted(glob.glob(H+"/results/runs/*.json")):
     r=json.load(open(f));n=os.path.basename(f)[:-5].rsplit("_u",1)[0]
     if n not in HIDE and not r["p"].get("kind"):R.append(dict(n=n,p=r["p"],U=r["U"],T=float(np.mean(r["hist"])),P=float(np.mean(r["histP"]))))
-js="""const M=require('%s/page/model.js'),f=require('%s');delete f.steep;M.setFit(f);const R=JSON.parse(require('fs').readFileSync(0)).filter(r=>M.split(r.p));R.forEach(r=>r.f=M.dims(r.p).flare);
+js="""const M=require('%s/page/model.js'),f=require('%s');delete f.steep;M.setFit(f);const R=JSON.parse(require('fs').readFileSync(0)).filter(r=>M.split(r.p)&&!M.fancy(r.p));R.forEach(r=>r.f=M.dims(r.p).flare);
 const G=(h,v,a,b)=>{M.HOLD[1]=h;M.HOLD[2]=v;M.RIM[0]=a;M.RIM[1]=b;return R.map(r=>{const q=M.q0(r.p,r.U,M.at0(r.p));return[q.T,q.P,q.sT]})};
 let best=null;for(let h=13;h<=30;h+=1)for(let v=13;v<=30;v+=1)for(const a of[.6,.8,1])for(const b of[0,.2,.4,.6,.8,1]){const q=G(h,v,a,b);let e=0;q.forEach(([T,P],i)=>{const k=(T,P)=>T*(130/Math.max(P,1))**(2/3),r=R[i];e+=((k(T,P)-k(r.T,r.P))/3)**2+((P-r.P)/20)**2+((T-r.T)/5)**2});e+=((a-.8)/.4)**2+((b-.2)/.4)**2;if(!best||e<best.e)best={e,h,v,a,b}}
 const show=(...z)=>{const q=G(...z);return R.map((r,i)=>[r.n,r.U,r.f,r.T,r.P,...q[i]])};console.log(JSON.stringify({best,was:show(20,20,.8,.2),now:show(best.h,best.v,best.a,best.b)}))"""%(H,F)

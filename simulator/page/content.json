@@ -6,8 +6,9 @@
   {
    "h": "From flow simulation",
    "l": [
-    "Push and water power for 79 shapes, standing still and moving, 203 runs",
+    "Push and water power for 112 shapes, standing still and moving, 281 runs",
     "Tested on nine shapes hidden from the fit, on the same power. The five that the best-shape finder picked came within 6%. The four odd ones were harder: the wide outlet with no tail read about 20% low, and two others missed by a quarter to a half at 1.5 m/s. All nine are in the fit now",
+    "Five more were hidden the same way, with aimed openings, several jets and hand-drawn curves. Standing still they came within 14%. At 1.5 m/s four came within 18%, and the fifth, a wide tube aimed 40°, hardly pushes at that speed and read too low. They are in the fit now too",
     "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half",
     "Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them",
     "The plain jet with its own smooth mouth, three nozzle sizes",
@@ -29,7 +30,7 @@
    "l": [
     "Nothing has been built or put in water",
     "Intake grilles, the motor holders, the mount and the boat’s own drag are left out",
-    "Slits narrower than 6 mm, and more than six pumps",
+    "Slits narrower than 6 mm with one jet, or 3 mm with several, and more than six pumps",
     "The live water is a rough picture for looking at. No push figure uses it"
    ]
   }
@@ -99,6 +100,46 @@
    "t": "Two slits in a row",
    "c": "No better than one, and heavier.",
    "f": "twin.jpg"
+  },
+  {
+   "t": "Jet aimed 60° inward",
+   "c": "Too steep. The water meets in the middle, and part of it shoots out the front.",
+   "f": "aim60.jpg"
+  },
+  {
+   "t": "Jet aimed 60° inward, moving",
+   "c": "The jets close off the tube. Water from the front stops in the middle, and most of the push goes.",
+   "f": "aim60_moving.jpg"
+  },
+  {
+   "t": "Two jets, one at the end",
+   "c": "Both run along the wall as one stream. Close to a single jet, no better.",
+   "f": "two_jets.jpg"
+  },
+  {
+   "t": "Two jets, the first at 60°",
+   "c": "The steep one crosses the tube, so the pair pushes less than two straight ones.",
+   "f": "two_jets_60.jpg"
+  },
+  {
+   "t": "Three jets, stepping down to the end",
+   "c": "Aimed 30°, 20° and straight back. They bend onto the wall and join up.",
+   "f": "three_jets.jpg"
+  },
+  {
+   "t": "Four jets, from 45° to straight back",
+   "c": "Four slits side by side in a wide tube. A slow, broad stream.",
+   "f": "four_jets.jpg"
+  },
+  {
+   "t": "Curves drawn by hand",
+   "c": "Swollen then hollowed inside, rounder outside. About level with a smooth wall.",
+   "f": "drawn.jpg"
+  },
+  {
+   "t": "Bulging outside, moving",
+   "c": "The fat outside leaves a dead patch behind it, and that costs push at speed.",
+   "f": "bulge.jpg"
   },
   {
    "t": "Pump mouth shapes, old and new",
@@ -190,6 +231,47 @@
     "intake": "bore",
     "xi": 60
    }
+  },
+  {
+   "t": "Jet aimed 45°",
+   "p": {
+    "Rin": 60,
+    "rt": 60,
+    "an": 45,
+    "kt": 4,
+    "gap": 22,
+    "s": 9,
+    "Lm": 60,
+    "th": 45
+   }
+  },
+  {
+   "t": "Three jets, angled in",
+   "p": {
+    "Rin": 60,
+    "rt": 60,
+    "an": 45,
+    "kt": 4,
+    "gap": 22,
+    "Lm": 0,
+    "J": [
+     [
+      0,
+      4,
+      30
+     ],
+     [
+      70,
+      4,
+      20
+     ],
+     [
+      140,
+      4,
+      0
+     ]
+    ]
+   }
   }
  ],
  "lim": {
@@ -235,6 +317,47 @@
   ]
  },
  "names": {
+  "a15": "Aimed 15° in",
+  "a30": "Aimed 30° in",
+  "a45": "Aimed 45° in",
+  "a60": "Aimed 60° in",
+  "a30e": "Aimed 30° in, no tail",
+  "a60e": "Aimed 60° in, no tail",
+  "a12o": "Aimed 12° out",
+  "a20w": "Aimed 20° in, wide",
+  "sl1": "Jet slid back 120 mm",
+  "d1": "Two jets, 60 mm apart",
+  "d2": "Two jets, one at the end",
+  "d3": "Two jets, 30° then straight",
+  "d4": "Two jets, both 30°",
+  "d5": "Two jets, small then big",
+  "d6": "Two jets, big then small",
+  "d7": "Two jets, wide",
+  "d8": "Two jets, 60° then straight",
+  "t1": "Three jets, straight",
+  "t2": "Three jets, 30° to straight",
+  "t3": "Three jets, wide",
+  "q1": "Four jets, straight",
+  "q2": "Four jets, 45° to straight",
+  "c1": "Drawn curves, mixed",
+  "c2": "Inside drawn 8 mm out",
+  "c3": "Inside drawn 10 mm in",
+  "c4": "Bulging outside",
+  "c5": "Slimmed outside",
+  "c6": "Long tail, drawn in",
+  "x1": "Test: aimed and hollow",
+  "x2": "Test: two jets, 10° and 40°",
+  "x3": "Test: three jets",
+  "x4": "Test: two jets, first one out",
+  "x5": "Test: slid back, 40° in",
+  "f1j_all": "Finder: one jet, all-round",
+  "f2j_all": "Finder: two jets, all-round",
+  "f3j_all": "Finder: three jets, all-round",
+  "f4j_all": "Finder: four jets, all-round",
+  "f1j_speed": "Finder: one jet, moving",
+  "f2j_speed": "Finder: two jets, moving",
+  "f2j_still": "Finder: two jets, still",
+  "f3j_still": "Finder: three jets, still",
   "theirs": "Wide outlet, no tail",
   "st8": "Tail at 8°",
   "st12": "Tail at 12°",

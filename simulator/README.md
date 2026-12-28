@@ -22,16 +22,16 @@ The button **Run this shape for real** opens a filled-in request (an issue) on G
 
 ## How it works
 
-1. `flow/shape.py` draws the motor from twelve numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back, inside curve and jet angle. `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (600 random shapes, no difference).
+1. `flow/shape.py` draws the motor from a list of numbers: front opening, bore at the slit, outlet, slit width, tail length, nose length, tail taper, inlet place, inlet opening, inlet distance back, inside curve and jet angle, plus the drawn parts: which way the whole opening points (`th`), how far back it sits (`e`), up to four jets (`J`, each a place, a width and an angle) and the drag points of the inside and outside curves (`ci`, `co`). `page/model.js` draws the same thing for the page, and `flow/compare.py` checks that the two agree (900 random shapes, no difference).
 2. `flow/solve.py` meshes it (gmsh) and runs the water flow (OpenFOAM 1912, k-omega SST, 5 degree wedge). The pump is a block of water pushed so that 17.7 L/s goes through. Push is measured twice, on the walls and from the wake far behind, and the two must agree.
 3. `flow/batch.py` runs a list of shapes four at a time. `flow/extend.py` gives slow ones more time.
-4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn. `flow/steep.py` then sets how steep a tail can get before the water lets go of it.
+4. `flow/fit.py` learns the gap between a quick hand-style sum and the flow runs, and tests itself by hiding each shape in turn. Aimed openings, several jets and drawn curves get a second correction on top (`T2`, `P2`), learned from their own runs. Runs that keep wobbling count for less there. `flow/steep.py` then sets how steep a tail can get before the water lets go of it.
 5. `flow/solve3d.py` and `flow/check3d.py` repeat the winners in 3D.
 6. `pumps/` tests the pump mouths and blades. `pumps/collect.py` boils those runs down for the page.
 
-Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs7.json`, `extend.py` for the slow ones, `fit.py`, `steep.py`, `check3d.py`, then build the page.
+Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs10.json`, `extend.py` for the slow ones, `fit.py`, `steep.py`, `check3d.py`, then build the page.
 
-`jobs6.json` holds steep tails and curved or sloped insides, `jobs7.json` the angled jets, `jobs8.json` shapes the best-shape finder picked, run to check it. `fit.py --hide theirs,ho16,ho9,ho_ja15` leaves four of them out and predicts them, as an honest test:
+`jobs6.json` holds steep tails and curved or sloped insides, `jobs7.json` the angled jets, `jobs8.json` shapes the best-shape finder picked, run to check it. `jobs9.json` holds aimed openings, two to four jets and drawn curves, `jobs10.json` what the finder picked with one to four jets. `fit.py --hide theirs,ho16,ho9,ho_ja15` leaves four of them out and predicts them, as an honest test:
 
 | Hidden shape, 130 W in the water | Standing still | 1 m/s | 1.5 m/s |
 |---|---|---|---|
@@ -42,6 +42,16 @@ Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs7.json`
 | Five shapes picked by the finder (`jobs8.json`) | within 6% | within 5% | within 6% |
 
 All nine are in the fit now. The finder's picks showed that an earlier fit promised up to 30% too much on the move for narrow slits. It learned the effect of speed in units of the jet's own power, and the runs say it is about the same newtons and watts for any slit. 
+
+`fit.py --hide x1,x2,x3,x4,x5` does the same for five mixed shapes with aimed openings, several jets and drawn curves:
+
+| Hidden shape, 130 W in the water | Standing still | 1.5 m/s |
+|---|---|---|
+| Aimed 25°, hollow inside | level | 9% high (never settled) |
+| Two jets, 10° and 40° | 14% low | 18% low |
+| Three jets | level | 18% low |
+| Two jets, the first one 10° out | 8% high | 11% high |
+| Slid back, 40° in, wide tube | 2% low | 1 N against 6 N (never settled) |
 
 Two more runs of the wide outlet, at boat speeds of 1.04 and 1.55 m/s on 350 W, were kept out of the fit as a last check. They gave 37 N and 28 N. The page reads 35 N and 27 N there.
 
@@ -116,7 +126,8 @@ Some runs never settled. They are marked in `table.csv` and not used.
 | Part | File | What to know |
 |---|---|---|
 | Push figures | `model.js` | A quick sum plus a correction learned from the flow runs |
-| Best-shape finder | `search.js` | Tries about 3,000 shapes in the background. It only looks at shapes the runs cover |
+| Drawing you can drag | `edit.js` | Drag points for the inside and outside curves, and a handle on each jet that moves it and turns its opening |
+| Best-shape finder | `search.js` | Tries about 10,000 shapes in the background, with one to four jets. Places it is unsure of score lower |
 | Live water | `water.js` | A rough picture that works itself out in the browser. No push figure uses it. It holds back the water that would run backwards at the edges so the picture stays steady |
 | 3D view | `v3d.js` | Drawn without WebGL, so it opens on any phone |
 | Saved shapes | `app.js` | Kept in that browser only. A copied link carries the shape |
@@ -125,6 +136,12 @@ Some runs never settled. They are marked in `table.csv` and not used.
 **Inside slope and curve.** The slope is set by the front opening, the bore and the length between them, so it moves the front opening too. The curve swells or hollows the wall halfway. The runs say it hardly matters standing still (within a few newtons from 8 mm hollow to 12 mm swollen), and a big swell or a steep slope loses most of the push at 1.5 m/s.
 
 **Jet angle.** From 12 degrees outward to 30 inward the push moves by a few newtons. Standing still, 10 degrees inward is as good as straight. At 1.5 m/s a slight outward aim is as good or a touch better, and inward loses a few newtons.
+
+**Swinging the whole opening.** The jet angle slider bends the channel before the slit, the yellow knob on the drawing turns the opening itself. Aiming in costs push, more with every degree. On 130 W in the water, standing still / at 1.5 m/s: 15° gives 61 / 36 N, 30° gives 54 / 31 N, 45° gives 40 / 25 N and 60° gives 28 / 15 N. The best straight one gives about 61 / 36 N. At 60° the water meets in the middle and part of it shoots out the front.
+
+**Several jets.** Two to four jets were run with the slits splitting the same water. None beat the best single jet: they join into one stream along the wall, and every extra slit adds wall for the water to rub on. Two come close (57 / 36 N at best), three and four fall behind at speed.
+
+**Drawn curves.** Gentle ones, up to about 10 mm either way, move the push by a few newtons and none beat a smooth wall. A big bulge outside (30 mm) costs about a third at 1.5 m/s.
 
 **Steep tails.** A tail can close by at most 15 degrees and open by at most 45, so with no tail the outlet is the slit's own width. The runs show the jet staying on the wall to about 12 degrees a side. By 30 the tail does nothing. Above 12 the page blends between a 12 degree tail and no tail (`split` in `model.js`), with limits set by `flow/steep.py`.
 

@@ -56,6 +56,7 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .stage canvas{display:block;width:100%;aspect-ratio:400/212;touch-action:pan-y;cursor:grab;border-radius:8px}.stage canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px}[hidden]{display:none!important}
 .under{display:flex;gap:6px;padding:7px 0 5px}.under button{min-height:36px;padding:3px 12px;font-size:13.5px;background:var(--pool2);color:#fff;border-color:transparent}.under button[aria-pressed=true]{background:#fff;color:#0c2129}
 #pic{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pic:focus{outline:none}#pic:focus-visible{outline:2px solid #fff;outline-offset:-2px}#pic .grab,#pic [data-h]{touch-action:none;cursor:grab}.under button:disabled{opacity:.45;cursor:default}#edb{padding-top:0;flex-wrap:wrap}button:disabled{opacity:.5;cursor:default}
+.byj{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin:10px 0 8px}.byj i{height:12px;border-radius:3px;background:var(--mute,#9db4bb)}.byj i.on{background:var(--you)}
 #wat{cursor:crosshair}.big .stage canvas{aspect-ratio:auto;height:min(62dvh,100vw);touch-action:none}
 .pool.big{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center}.pool.big .wrap{width:100%;max-width:none}.lock{overflow:hidden}
 @media(max-height:480px){.pool:not(.big){position:static}[id^=s-]{scroll-margin-top:14px}}
@@ -88,6 +89,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 <h2>Start from a shape</h2><div class="chips" id="pre"></div>
 <div class="box" id="s-find"><h2>Find the best shape</h2><p class="dim">Tries thousands of shapes on your power, then puts the best on the sliders.</p>
 <h3>Best at</h3><div class="seg two" id="goal"></div>
+<label class="check"><input type="checkbox" id="many" checked>Try two, three and four jets too</label>
 <label class="check"><input type="checkbox" id="keep">Keep my front opening and bore</label>
 <button id="find" class="go">Find it</button><progress id="prog" max="1" value="0" hidden></progress><p id="fres" role="status" style="margin-top:10px"></p></div>
 <fieldset id="s-shape"><legend>Tube</legend><div id="g1"></div></fieldset>
