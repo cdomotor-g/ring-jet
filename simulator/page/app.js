@@ -68,15 +68,17 @@ function line(id,D,xl,xt,yl,at){
 }
 /* limits the flow runs covered */
 const LIM=/*LIM*/;
+const sameAs=(q,p)=>["Rin","rt","s","Lm","an","kt","gap","ib","ja","intake"].every(k=>(q[k]??B[k]??0)===(p[k]??B[k]??0))&&(p.intake==="front"||q.xi===p.xi)&&Math.abs(M.dims(q).re-M.dims(p).re)<.6;
 function warn(p,c){
   const d=M.dims(p),o=[],w=[["Rin",d.Rin,"front opening"],["rt",d.rt,"bore at the slit"],["s",d.s,"slit"],["Lm",d.Lm,"tail length"],["fl",Math.abs(d.re-d.Rm)>1.5?d.flare:0,"outlet"],["an",d.an,"nose"],["kt",d.kt,"taper"],["gap",d.gap,"inlet opening"],["ib",d.ib,"inside curve"],["ja",d.ja,"jet angle"]];
   for(const[k,v,n]of w)if(LIM[k]&&v<LIM[k][0]-.3||LIM[k]&&v>LIM[k][1]+.3)o.push(n);
   if(d.flare>M.HOLD[0]+1){const far=M.holds(d.flare)<.15;return`The outlet opens at ${Math.round(d.flare)}° a side. Water ${far?"lets go of a wall that steep, so this tail adds nothing":"starts to let go of a wall that steep, so the tail loses its effect"}. ${far?"The runs on steep tails agree.":"This is between the steep tails that were run, so allow a few newtons either way."}`}
   if(p.ib&&!M.knows())return"The inside curve hasn’t been run yet. The drawing and the live water show it, but the push figures leave it out.";
   if(p.ja&&!M.knows(13))return"Angled jets haven’t been run yet. The push figures only count the narrower gap the water squeezes through, not how it mixes.";
+  if(FIT.runs.some(r=>!r.p.kind&&sameAs(r.p,p)))return""; /* this very shape was run */
   if(o.length)return`Outside what was run (${o.join(", ")}). Treat the numbers as a guess.`;
   const sd=M.run(p,0,S.W,S.basis,c),q=2*sd.sT/Math.max(sd.T,1);
-  if(p.intake!=="front")return`Only ${p.intake==="outside"?"two shapes have":"one shape has"} been run with the inlet here, so this is a rough guide.`;
+  if(p.intake!=="front")return`Only two shapes have been run with the inlet here, so this is a rough guide.`;
   return q>.13?`No flow run close to this mix. Push could be off by about ${Math.round(q*100)}%.`:"";
 }
 let busy=0;function draw(){busy=0;usePump(S.pm);
@@ -85,7 +87,7 @@ let busy=0;function draw(){busy=0;usePump(S.pm);
   {const d=M.dims(p),w=$("n_Dout"),x=Math.abs(d.want-d.re)>1;w.hidden=!x;if(x)w.textContent=d.Lm<1?"Held at the slit’s width: with no tail there is nothing to widen. Add some tail to open it.":`Held at ${Math.round(2*d.re)} mm: the tail is too short to go to ${Math.round(2*d.want)}. Add tail to open it further.`}
   $("w_xi").hidden=p.intake!=="outside";
   for(const b of $("intake").children)b.setAttribute("aria-pressed",b.dataset.k===p.intake);for(const b of $("basis").children)b.setAttribute("aria-pressed",b.dataset.k===S.basis);
-  const same=q=>["Rin","rt","s","Lm","an","kt","gap","ib","ja","intake"].every(k=>(q[k]??B[k])===(p[k]??B[k]))&&Math.abs(M.dims(q).re-P.re)<.6;for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
+  const same=q=>sameAs(q,p);for(const b of $("pre").children)b.setAttribute("aria-pressed",same(PRE[b.dataset.i].p));
   $("bnote").textContent=S.basis==="battery"?`What the battery supplies to six small pumps. ${fmt(M.PUMP.eta*100)}% of it reaches the water.`:"As if the pumps lost nothing. The plain jet is scaled up to the same outside width as your ring.";
   show(P,p,c);pumps(p,c);
   const a=M.run(p,0,S.W,S.basis,c),a1=M.run(p,S.U,S.W,S.basis,c),b=M.run(J,0,S.W,S.basis,j),b1=M.run(J,S.U,S.W,S.basis,j),m=M.mass(p),mj=M.mass(J);

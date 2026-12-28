@@ -41,7 +41,11 @@ Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs7.json`
 | Jet 15° inward, small tail | 4% high | 3% low | 26% low |
 | Five shapes picked by the finder (`jobs8.json`) | within 6% | within 5% | within 6% |
 
-All nine are in the fit now. The finder's picks showed that an earlier fit promised up to 30% too much on the move for narrow slits. It learned the effect of speed in units of the jet's own power, and the runs say it is about the same newtons and watts for any slit. Water stays on the tail to about 12° a side, and by 30° the tail does nothing.
+All nine are in the fit now. The finder's picks showed that an earlier fit promised up to 30% too much on the move for narrow slits. It learned the effect of speed in units of the jet's own power, and the runs say it is about the same newtons and watts for any slit. 
+
+Two more runs of the wide outlet, at boat speeds of 1.04 and 1.55 m/s on 350 W, were kept out of the fit as a last check. They gave 37 N and 28 N. The page reads 35 N and 27 N there.
+
+Water stays on the tail to about 12° a side, and by 30° the tail does nothing.
 
 Needs: OpenFOAM 1912, gmsh 4.13 or 5.0 (Python), numpy, scipy, Pillow, node.
 
