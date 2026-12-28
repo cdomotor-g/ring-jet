@@ -7,13 +7,13 @@ const V3D=cv=>{
   const CUT=[Math.PI/6,Math.PI/6+2*Math.PI/3],at=(x,r,t)=>[x,r*Math.cos(t),r*Math.sin(t)];
   function mesh(){
     const[a0,a1]=mode==="cut"?[CUT[1],CUT[0]+2*Math.PI]:[0,2*Math.PI],N=mode==="cut"?66:96,v=[],ix=[];let n0=0;
-    for(const[,q0]of P.loops[0]){const q=q0.filter((u,i)=>!i||Math.hypot(u[0]-q0[i-1][0],u[1]-q0[i-1][1])>1e-4),n=q.length;if(n<2)continue;
+    for(const[,q0]of P.loops.flat()){const q=q0.filter((u,i)=>!i||Math.hypot(u[0]-q0[i-1][0],u[1]-q0[i-1][1])>1e-4),n=q.length;if(n<2)continue;
       for(let i=0;i<n;i++){const u=q[Math.max(i-1,0)],w=q[Math.min(i+1,n-1)],l=Math.hypot(w[0]-u[0],w[1]-u[1])||1,nx=(w[1]-u[1])/l,nr=-(w[0]-u[0])/l;
         for(let k=0;k<=N;k++){const t=a0+(a1-a0)*k/N;v.push(...at(q[i][0],q[i][1],t),...at(nx,nr,t))}}
       for(let i=0;i<n-1;i++)for(let k=0;k<N;k++){const a=n0+i*(N+1)+k,b=a+N+1;ix.push(a,b,b+1,a,b+1,a+1)}n0+=n*(N+1)}
     put("body",v,ix);
-    if(mode==="cut"){const q=P.loops[0].flatMap(s=>s[1]).filter((u,i,a)=>{const w=a[(i+a.length-1)%a.length];return Math.hypot(u[0]-w[0],u[1]-w[1])>.02}),T=ears(q),cv=[],ci=[];
-      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}put("cap",cv,ci)}else part.cap=null;
+    if(mode==="cut"){const cv=[],ci=[];for(const l of P.loops){const q=l.flatMap(s=>s[1]).filter((u,i,a)=>{const w=a[(i+a.length-1)%a.length];return Math.hypot(u[0]-w[0],u[1]-w[1])>.02}),T=ears(q);
+      for(const t of CUT){const o=cv.length/6,nn=[0,-Math.sin(t),Math.cos(t)];for(const u of q)cv.push(...at(u[0],u[1],t),...nn);ci.push(...T.map(i=>i+o))}}put("cap",cv,ci)}else part.cap=null;
     /* six pumps between the walls. In the cut view the one in the missing piece goes too */
     const pv=[],pi=[],rm=(P.Ri+P.Rop)/2,rr=(P.Rop-P.Ri)/2*.96,M=28,x0=P.xb1-.6,x1=P.xb2+.6;
     for(let j=0;j<6;j++){const t=Math.PI/6+j*Math.PI/3;if(mode==="cut"&&t>CUT[0]+.1&&t<CUT[1]-.1)continue;const c=at(0,rm,t);
@@ -57,5 +57,5 @@ const V3D=cv=>{
   for(const t of["pointerup","pointercancel"])cv.addEventListener(t,e=>{pt.delete(e.pointerId);gap=0});
   cv.addEventListener("wheel",e=>{if(!cv.closest(".big"))return;e.preventDefault();zoom*=Math.exp(-e.deltaY*.0015);lim();ask()},{passive:false});
   cv.addEventListener("keydown",e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]}[e.key];if(k){e.preventDefault();yaw+=k[0];pit+=k[1];lim();ask()}else if(e.key==="+"||e.key==="-"){zoom*=e.key==="+"?1.15:.87;lim();ask()}});
-  return{show(p,m){const k=m+JSON.stringify(p.loops[0]);mode=m;P=p;if(k!==key){key=k;mesh()}ask()},ears};
+  return{show(p,m){const k=m+JSON.stringify(p.loops);mode=m;P=p;if(k!==key){key=k;mesh()}ask()},ears};
 };

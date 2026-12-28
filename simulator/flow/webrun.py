@@ -5,17 +5,29 @@ usage: webrun.py read EVENT.json JOB.json       take the numbers out of the requ
 import json,sys,os,re,time
 H=os.path.dirname(os.path.abspath(__file__));SITE="https://cdomotor-g.github.io/ring-jet/simulator/ring-jet-simulator.html"
 LIM=dict(Rin=(50,105),rt=(50,100),s=(6,30),Lm=(0,400),re=(50,150),kt=(2,6),an=(20,198),xi=(0,200),gap=(18,34),ib=(-10,20),ja=(-15,30))      # the sliders' ends, same as NUM in page/app.js
+MORE=dict(th=(-15,60),e=(0,500))                          # an aimed or slid single jet
+LISTS=dict(jets=("J",2,4,((0,500),(3,30),(-15,60))),inside=("ci",1,6,((.03,.97),(-25,15))),outside=("co",1,6,((.03,.97),(-20,40))))      # several jets and drawn curves, same as LISTS in page/app.js
 SPEEDS=((.1,1000),(1.,700),(1.5,700));MARK="<!-- ring-jet-result "
 WHY=dict(shape="The request had no shape in it, or a number was past the end of its slider.",mesh="This shape could not be drawn cleanly enough to run. Move a slider a little and try again.",run="The flow run stopped before it finished.")
 def read(text):
-    """the request is untrusted text: only 'name = number' lines with known names and numbers inside the sliders' ends get through"""
-    p={}
+    """the request is untrusted text: only 'name = number' lines with known names and numbers inside the sliders' ends get through,
+    and the three lists, whose every number is checked the same way"""
+    p={};ends={**LIM,**MORE};num=r"-?\d{1,3}(?:\.\d{1,2})?"
     for l in str(text or "")[:4000].splitlines():
         m=re.fullmatch(r"\s*([A-Za-z]{1,3})\s*=\s*(-?\d{1,3}(?:\.\d{1,2})?)\s*",l,re.A)
-        if m and m[1] in LIM:
-            v=float(m[2]);a,b=LIM[m[1]]
+        if m and m[1] in ends:
+            v=float(m[2]);a,b=ends[m[1]]
             if not a<=v<=b:return None
             p[m[1]]=v
+        m=re.match(r"\s*(jets|inside|outside)\s*=",l,re.A)
+        if m:                                     # a broken list stops the run rather than quietly running a plainer shape
+            m=re.fullmatch(r"\s*(jets|inside|outside)\s*=\s*([-\d.:, ]{3,200}?)\s*",l,re.A)
+            if not m:return None
+            k,lo,hi,rng=LISTS[m[1]];q=[[x for x in r.strip().split(":")] for r in m[2].split(",")]
+            if not lo<=len(q)<=hi or any(len(r)!=len(rng) or not all(re.fullmatch(num,x,re.A) for x in r) for r in q):return None
+            q=[[float(x) for x in r] for r in q]
+            if any(not a<=x<=b for r in q for x,(a,b) in zip(r,rng)):return None
+            p[k]=q
         m=re.fullmatch(r"\s*intake\s*=\s*(front|outside|bore)\s*",l)
         if m:p["intake"]=m[1]
     return p if all(k in p for k in(*LIM,"intake")) else None

@@ -1,10 +1,11 @@
 /* ---- real flow runs, asked for from here ----
    The button opens a filled-in request on GitHub. Once the owner sends it, a workflow runs the shape and writes the numbers and the picture on that request.
    This page only reads them back, so it holds no password or key. Only the owner's requests and GitHub's own answers count. */
-const REPO="cdomotor-g/ring-jet",OWNER="cdomotor-g",API="https://api.github.com/repos/"+REPO,KEYS=["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","ja"],USUAL=/*USUAL*/;
-const full=p=>{const d=M.dims(p),o={};for(const k of KEYS)o[k]=+(+(k==="re"?d.re:d[k]||0)).toFixed(2);for(const k of KEYS)o[k]=Math.min(Math.max(o[k],NUM[k][0]),NUM[k][1]);o.intake=p.intake||"front";return o};
-const lines=p=>{const o=full(p);return[...KEYS,"intake"].map(k=>`${k} = ${o[k]}`).join("\n")};
-const unlines=t=>{const o={};for(const l of String(t||"").slice(0,4000).split(/\r?\n/)){let m=/^\s*([A-Za-z]{1,3})\s*=\s*(-?\d{1,3}(?:\.\d{1,2})?)\s*$/.exec(l);if(m&&KEYS.includes(m[1]))o[m[1]]=+m[2];m=/^\s*intake\s*=\s*(front|outside|bore)\s*$/.exec(l);if(m)o.intake=m[1]}return KEYS.every(k=>ok(k,o[k]))&&o.intake?tidy(o):null};
+const REPO="cdomotor-g/ring-jet",OWNER="cdomotor-g",API="https://api.github.com/repos/"+REPO,KEYS=["Rin","rt","s","Lm","re","kt","an","xi","gap","ib","ja"],MORE=["th","e"],WORDS={J:"jets",ci:"inside",co:"outside"},USUAL=/*USUAL*/;
+const full=p=>{const d=M.dims(p),o={};for(const k of KEYS)o[k]=+(+(k==="re"?d.re:d[k]||0)).toFixed(2);for(const k of KEYS)o[k]=Math.min(Math.max(o[k],NUM[k][0]),NUM[k][1]);for(const k of MORE)if(!(p.J&&p.J.length)&&p[k])o[k]=+(+p[k]).toFixed(2);for(const k in WORDS)if(p[k]&&p[k].length)o[k]=p[k].map(r=>r.map(v=>+(+v).toFixed(2)));o.intake=p.intake||"front";return o};
+const lines=p=>{const o=full(p);return[...[...KEYS,...MORE.filter(k=>o[k]!=null)].map(k=>`${k} = ${o[k]}`),...Object.keys(WORDS).filter(k=>o[k]).map(k=>`${WORDS[k]} = ${o[k].map(r=>r.join(":")).join(", ")}`),`intake = ${o.intake}`].join("\n")};
+const fine=o=>MORE.every(k=>o[k]==null||ok(k,o[k]))&&Object.keys(WORDS).every(k=>o[k]==null||okList(k,o[k]));
+const unlines=t=>{const o={};for(const l of String(t||"").slice(0,4000).split(/\r?\n/)){let m=/^\s*([A-Za-z]{1,3})\s*=\s*(-?\d{1,3}(?:\.\d{1,2})?)\s*$/.exec(l);if(m&&(KEYS.includes(m[1])||MORE.includes(m[1])))o[m[1]]=+m[2];m=/^\s*(jets|inside|outside)\s*=\s*([-\d.:, ]{3,200})$/.exec(l);if(m)for(const k in WORDS)if(WORDS[k]===m[1])o[k]=m[2].split(",").map(r=>r.trim().split(":").map(v=>/^-?\d{1,3}(\.\d{1,2})?$/.test(v)?+v:NaN));m=/^\s*intake\s*=\s*(front|outside|bore)\s*$/.exec(l);if(m)o.intake=m[1]}return KEYS.every(k=>ok(k,o[k]))&&fine(o)&&o.intake?tidy(o):null};
 let lastR="",REAL=[],asked=null,rerr="",rbusy=0,DONE={};
 try{const o=JSON.parse(localStorage.ringjetReal||"{}");asked=o.asked&&typeof o.asked.k==="string"?o.asked:null;for(const[n,v]of Object.entries(o.done||{})){const c=clean(v);if(c)DONE[+n]=c}}catch(e){}
 const keepReal=()=>{const d=Object.entries(DONE).sort((a,b)=>b[0]-a[0]);for(let n=Math.min(d.length,12);n>=0;n-=3)try{localStorage.ringjetReal=JSON.stringify({asked,done:Object.fromEntries(d.slice(0,n))});return}catch(e){}};
@@ -12,10 +13,10 @@ const keepReal=()=>{const d=Object.entries(DONE).sort((a,b)=>b[0]-a[0]);for(let 
 function clean(r){
   if(r&&["shape","mesh","run"].includes(r.error))return{error:r.error};
   if(!r||r.v!==1||!r.p||!Array.isArray(r.r)||r.r.length!==3||!r.r.every(q=>Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)&&Math.abs(q[1])<1e4&&q[2]>0))return null;
-  const o={};for(const k of KEYS){if(!ok(k,r.p[k]))return null;o[k]=r.p[k]}o.intake=r.p.intake;
+  const o={};for(const k of KEYS){if(!ok(k,r.p[k]))return null;o[k]=r.p[k]}if(!fine(r.p))return null;for(const k of[...MORE,...Object.keys(WORDS)])if(r.p[k]!=null)o[k]=r.p[k];o.intake=r.p.intake;
   return{v:1,p:tidy(o),r:r.r.map(q=>q.map(Number)),minutes:Number.isFinite(r.minutes)?r.minutes:0,pic:typeof r.pic==="string"&&/^[A-Za-z0-9+/=]{100,60000}$/.test(r.pic)?r.pic:""};
 }
-const REQ=p=>{const d=M.dims(p);return`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Flow run: ${Math.round(2*d.rt)} mm bore, ${+fmt(d.s,1)} mm slit`)}&body=${encodeURIComponent(`Press the green button under this box to start the run. There is nothing to fill in.\n\n${lines(p)}\n`)}`};
+const REQ=p=>{const d=M.dims(p);return`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Flow run: ${Math.round(2*d.rt)} mm bore, ${jl(p).length>1?jl(p).length+" jets":+fmt(d.s,1)+" mm slit"}`)}&body=${encodeURIComponent(`Press the green button under this box to start the run. There is nothing to fill in.\n\n${lines(p)}\n`)}`};
 const get=async u=>{const r=await fetch(API+u,{headers:{Accept:"application/vnd.github+json"},cache:"no-cache"});if(!r.ok)throw r.status;return r.json()};
 async function look(){
   if(rbusy)return;rbusy=1;
@@ -29,7 +30,7 @@ async function look(){
   rbusy=0;reals();go();
 }
 const mins=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?"just now":m<60?`${m} minute${m>1?"s":""} ago`:m<2880?`${Math.round(m/60)} hour${m>=90?"s":""} ago`:`${Math.round(m/1440)} days ago`};
-const about=p=>{const d=M.dims(p);return`${Math.round(2*d.rt)} mm bore, ${+fmt(d.s,1)} mm slit, ${Math.round(d.Lm)} mm tail${d.ja?`, jet ${Math.abs(Math.round(d.ja))}° ${d.ja>0?"in":"out"}`:""}`};
+const about=p=>{const d=M.dims(p);return`${Math.round(2*d.rt)} mm bore, ${jl(p).length>1?"":+fmt(d.s,1)+" mm slit, "}${Math.round(d.Lm)} mm tail${jl(p).length>1?`, ${jl(p).length} jets`:""}${jl(p).some(j=>j[2])?`, aimed ${jl(p).map(j=>`${Math.abs(Math.round(j[2]))}°${j[2]<0?" out":""}`).join(" / ")}`:""}${d.ci||d.co?", drawn curves":""}`};
 const realOf=p=>{const k=lines(p),n=Object.keys(DONE).filter(n=>DONE[n].r&&lines(DONE[n].p)===k).sort((a,b)=>b-a)[0];return n?DONE[n]:null};
 const real2=(d,U)=>own({p:d.p,r:d.r},U);
 function reals(){

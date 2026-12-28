@@ -4,7 +4,7 @@
 const WCORE=()=>{
   let nx=0,nr=0,h=1,x0=0,u,v,u2,v2,phi,fu,fv,cW,cS,inv,div,fix,solid,U=0,Q=0,q=0,G=null,win="";
   const ix=(i,j)=>i+j*(nx+1),iv=(i,j)=>i+j*nx;
-  function cuts(L,at,ax){const o=[];for(let i=0,n=L.length;i<n;i++){const a=L[i],b=L[(i+1)%n];if((a[ax]<=at)!==(b[ax]<=at))o.push(a[1-ax]+(b[1-ax]-a[1-ax])*(at-a[ax])/(b[ax]-a[ax]))}return o.sort((a,b)=>a-b)}
+  function cuts(LL,at,ax){const o=[];for(const L of LL)for(let i=0,n=L.length;i<n;i++){const a=L[i],b=L[(i+1)%n];if((a[ax]<=at)!==(b[ax]<=at))o.push(a[1-ax]+(b[1-ax]-a[1-ax])*(at-a[ax])/(b[ax]-a[ax]))}return o.sort((a,b)=>a-b)}
   const open=(c,a,b)=>{let s=0;for(let k=0;k+1<c.length;k+=2)s+=Math.max(0,Math.min(b,c[k+1])-Math.max(a,c[k]));const f=1-s/(b-a);return f<.04?0:f>.999?1:f};
   function shape(g){
     G=g;const w=[g.nx,g.x0,g.len].join();
@@ -63,6 +63,7 @@ const WCORE=()=>{
   const left=()=>{let m=0,s=0;for(let j=0;j<nr;j++)for(let i=0;i<nx;i++){const a=ix(i,j),b=iv(i,j);if(inv[b]===0)continue;const d=Math.abs((fu[a+1]*u[a+1]-fu[a]*u[a])*(j+.5)+fv[b+nx]*v[b+nx]*(j+1)-fv[b]*v[b]*j)/(j+.5);if(d>m)m=d;s+=d}return[m,s/nx/nr]};
   return{shape,step,out,left,drive(o){Q=o.Q;U=o.U},get size(){return{nx,nr,h,x0,solid:solid.slice()}},flux(i){let s=0;for(let j=0;j<nr;j++)s+=u[ix(i,j)]*fu[ix(i,j)]*(j+.5)*h*h*2*Math.PI;return s}};
 };
+const slit=P=>P.N?P.N.reduce((t,z)=>t+Math.PI*(z.A[1]+z.B[1])*z.s,0):Math.PI*((P.pod?P.rn:P.Rm)**2-(P.pod?0:P.rs)**2);
 /* the picture: solver in a background worker, colours for speed, dots carried by the water. Runs at about 1/30 of real speed */
 const WATER=(cv,say)=>{
   const cx=cv.getContext("2d"),SLOW=1/30,DT=.0011,im=document.createElement("canvas"),ic=im.getContext("2d");let w=null,f=null,P=null,D=null,g=null,key="",busy=false,last=0,prev=0,on=false,seen=true,idle=performance.now(),raf=0,cells=26000,ms=0,ns=0,data=null,sent=0,dead=false,rest=false,need=true;
@@ -91,8 +92,8 @@ const WATER=(cv,say)=>{
     for(const[t,c,b]of[[0,"#fff",1.5],[1,"#ff9a5c",2.1],[2,"#ffe34d",2.6]])for(let q=0;q<3;q++){cx.beginPath();for(let i=0;i<N+ink;i++){if(K[i]!==t||L[i]<=0)continue;const a=Math.min(1,A[i]/.5,(L[i]-A[i])/.8);if(Math.min(2,a*3|0)!==q)continue;vel(X[i],R[i],o);const x=XX(X[i]),y=Y(R[i],GG[i]);cx.moveTo(x-o[0]*T*k,y+GG[i]*o[1]*T*k);cx.lineTo(x+.1,y)}cx.globalAlpha=[.2,.5,.85][q]*(t?1:.8);cx.strokeStyle=c;cx.lineWidth=b*d;cx.stroke()}cx.globalAlpha=1;
     for(const s of[1,-1]){cx.beginPath();for(const l of P.loops){l.flatMap(q=>q[1]).forEach((v,i)=>i?cx.lineTo(XX(v[0]),Y(v[1],s)):cx.moveTo(XX(v[0]),Y(v[1],s)));cx.closePath()}cx.fillStyle="#fff";cx.fill();cx.fillStyle="#f47230";cx.fillRect(XX(P.xb1),Math.min(Y(P.Rop,s),Y(P.Ri,s)),(P.xb2-P.xb1)*k,(P.Rop-P.Ri)*k)}}
   /* choose the window and the grid for the shape on show */
-  function aim(){if(!P)return;const asp=(cv.clientWidth||400)/(cv.clientHeight||212),len=Math.ceil(Math.max(P.xe+190,1.45*P.Rx*2*asp)/20)*20,nx=Math.round(Math.sqrt(cells*asp/.373)/10)*10,k=[len,nx,asp.toFixed(2),JSON.stringify(P.loops[0])].join();if(k===key)return;key=k;const see=len/asp/2;
-    g={show:len,see,x0:-Math.round((len-P.xe)*.38),len:len*1.5,rmax:see*1.12,nx,ml:.012,xj:P.xj,hold:P.pod?0:P.rt,L:P.loops[0].flatMap(s=>s[1]),xb1:P.xb1,xb2:P.xb2,Ri:P.Ri,Rop:P.Rop,id:++sent};g.top=D.Q/(Math.PI*((P.pod?P.rn:P.Rm)**2-(P.pod?0:P.rs)**2))*.95;ask(true)}
+  function aim(){if(!P)return;const asp=(cv.clientWidth||400)/(cv.clientHeight||212),len=Math.ceil(Math.max(P.xe+190,1.45*P.Rx*2*asp)/20)*20,nx=Math.round(Math.sqrt(cells*asp/.373)/10)*10,k=[len,nx,asp.toFixed(2),JSON.stringify(P.loops)].join();if(k===key)return;key=k;const see=len/asp/2;
+    g={show:len,see,x0:-Math.round((len-P.xe)*.38),len:len*1.5,rmax:see*1.12,nx,ml:.012,xj:P.xj,hold:P.pod?0:P.rt,L:P.loops.map(l=>l.flatMap(s=>s[1])),xb1:P.xb1,xb2:P.xb2,Ri:P.Ri,Rop:P.Rop,id:++sent};g.top=D.Q/(slit(P))*.95;ask(true)}
   const ask=big=>{if(!w)return;if(busy&&!big)return;busy=true;w.postMessage({g:big?g:null,d:D,id:g.id})};
   function tick(t){raf=0;if(!on||document.hidden||!seen||dead){prev=0;return}if(performance.now()-idle>6e4){rest=true;say("Paused to save battery. Tap the water to go on.");prev=0;return}
     if(!busy&&t-last>31){last=t;ask()}
@@ -102,7 +103,7 @@ const WATER=(cv,say)=>{
   if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;if(seen)wake()}).observe(cv);
   const drop=e=>{if(!f||!g)return;const b=cv.getBoundingClientRect(),k=b.width/g.show,x=(e.clientX-b.left)/k+g.x0,y=(b.height/2-(e.clientY-b.top))/k;for(let n=0;n<(e.type==="pointerdown"?110:14);n++){const a=Math.random()*6.283,q=Math.sqrt(Math.random())*9,X1=x+q*Math.cos(a),Y1=y+q*Math.sin(a);if(bad(X1,Math.abs(Y1)))continue;const i=N+inkAt;inkAt=(inkAt+1)%INK;ink=Math.min(INK,Math.max(ink,i-N+1));X[i]=X1;R[i]=Math.abs(Y1);GG[i]=Y1<0?-1:1;K[i]=2;A[i]=.6;L[i]=9}};let inkAt=0,down=false;
   cv.addEventListener("pointerdown",e=>{if(rest)return;down=true;drop(e)});cv.addEventListener("pointermove",e=>{if(down)drop(e)});for(const t of["pointerup","pointercancel","pointerleave"])cv.addEventListener(t,()=>down=false);
-  return{show(p,d){const fresh=!P||P.pod!==p.pod;P=p;D=d;start();aim();g.top=D.Q/(Math.PI*((P.pod?P.rn:P.Rm)**2-(P.pod?0:P.rs)**2))*.95;
+  return{show(p,d){const fresh=!P||P.pod!==p.pod;P=p;D=d;start();aim();g.top=D.Q/(slit(P))*.95;
       if(fresh)need=true;
       on=true;wake()},stop(){on=false},get info(){return{ms,nx:f&&f.nx,nr:f&&f.nr,id:f&&f.id}}};
 };

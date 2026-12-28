@@ -51,10 +51,11 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
 @media(max-width:600px){.pool .wrap{padding-inline:12px}.bars div.r{grid-template-columns:96px minmax(0,1fr) 54px}}
 .jump{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.jump a{flex:none;min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:20px;background:var(--soft);color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
 [id^=s-]{scroll-margin-top:calc(var(--ph,0px) + 14px)}
-.vbar{display:flex;gap:6px;padding-top:8px}.vbar #view{display:flex;gap:6px;flex:1}.vbar button{min-height:38px;padding:4px 12px;font-size:14.5px;background:var(--pool2);color:#fff;border-color:transparent}.vbar button[aria-pressed=true]{background:#fff;color:#0c2129}.vbar #big{margin-left:auto}#view[hidden],#pic[hidden]{display:none}
+.vbar{display:flex;gap:6px;padding-top:8px}.vbar #view{display:flex;gap:6px;flex:1}.vbar button{min-height:38px;padding:4px 12px;font-size:14.5px;background:var(--pool2);color:#fff;border-color:transparent}.vbar button[aria-pressed=true]{background:#fff;color:#0c2129}.vbar #big{margin-left:auto}#view[hidden]{display:none}
 .stage{position:relative;margin-top:6px}#vnote{font-size:12.5px;line-height:1.3;margin:0;color:#fff;max-width:none}#vnote:empty{display:none}
 .stage canvas{display:block;width:100%;aspect-ratio:400/212;touch-action:pan-y;cursor:grab;border-radius:8px}.stage canvas:focus-visible{outline:2px solid #fff;outline-offset:-2px}[hidden]{display:none!important}
 .under{display:flex;gap:6px;padding:7px 0 5px}.under button{min-height:36px;padding:3px 12px;font-size:13.5px;background:var(--pool2);color:#fff;border-color:transparent}.under button[aria-pressed=true]{background:#fff;color:#0c2129}
+#pic{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#pic:focus{outline:none}#pic:focus-visible{outline:2px solid #fff;outline-offset:-2px}#pic .grab,#pic [data-h]{touch-action:none;cursor:grab}.under button:disabled{opacity:.45;cursor:default}#edb{padding-top:0;flex-wrap:wrap}button:disabled{opacity:.5;cursor:default}
 #wat{cursor:crosshair}.big .stage canvas{aspect-ratio:auto;height:min(62dvh,100vw);touch-action:none}
 .pool.big{position:fixed;inset:0;z-index:20;overflow:auto;display:flex;align-items:center}.pool.big .wrap{width:100%;max-width:none}.lock{overflow:hidden}
 @media(max-height:480px){.pool:not(.big){position:static}[id^=s-]{scroll-margin-top:14px}}
@@ -75,7 +76,7 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 <header class="wrap top"><h1>/*TITLE*/</h1><p>/*INTRO*/</p><nav class="jump" aria-label="Jump to"><a href="#s-find">Best shape</a><a href="#s-shape">Sliders</a><a href="#s-pump">Pumps</a><a href="#s-comp">Compare</a><a href="#s-real">Real runs</a><a href="#s-pics">Pictures</a><a href="#s-files">Files</a></nav></header>
 <section class="pool" id="pool" aria-label="Your shape, live"><div class="wrap">
 <div><div class="vbar"><div id="view" role="group" aria-label="Picture"></div><button id="big" aria-pressed="false">Bigger</button></div>
-<div class="stage"><svg id="pic" viewBox="0 0 400 212" role="img" aria-label="Cross-section of the motor"></svg>
+<div class="stage"><div id="ved" hidden><svg id="pic" viewBox="0 0 400 212" tabindex="0" role="application" aria-label="Cross-section you can reshape. Drag the handles, or use the arrow keys."></svg><div class="under" id="edm" role="group" aria-label="What to reshape"></div><div class="under" id="edb" role="group" aria-label="Change it"></div></div>
 <div id="vw" hidden><canvas id="wat" role="img" aria-label="Live moving water round your shape. A rough picture."></canvas><div class="under" id="mw" role="group" aria-label="Which one to watch"></div></div>
 <div id="v3" hidden><canvas id="gl" tabindex="0" role="img" aria-label="3D view of your shape. Drag to spin it."></canvas><div class="under" id="m3" role="group" aria-label="3D style"></div></div></div><p id="vnote"></p></div>
 <div class="nums" aria-live="polite">
@@ -91,7 +92,8 @@ dialog{border:0;padding:0;background:#06141b;color:#fff;width:100%;height:100dvh
 <button id="find" class="go">Find it</button><progress id="prog" max="1" value="0" hidden></progress><p id="fres" role="status" style="margin-top:10px"></p></div>
 <fieldset id="s-shape"><legend>Tube</legend><div id="g1"></div></fieldset>
 <fieldset><legend>Inside surface</legend><div id="g5"></div></fieldset>
-<fieldset><legend>Slit and outside curves</legend><div id="g2"></div></fieldset>
+<fieldset id="s-jets"><legend>Jets</legend><p class="hint">Or drag them on the drawing, under Draw it.</p><div class="seg" id="jpick" role="group" aria-label="Which jet"></div><div id="g6"></div><div class="acts" style="margin-top:2px"><button id="jadd">Add a jet</button><button id="jcut">Remove jet</button><button id="jend"></button></div></fieldset>
+<fieldset><legend>Outside curves</legend><div id="g2"></div></fieldset>
 <fieldset><legend>Where the pumps draw water</legend><div class="seg" id="intake"></div><div id="g3"></div></fieldset>
 <fieldset id="s-pump"><legend>Pumps</legend><p class="dim" id="poff" hidden><small>These only count on battery power. Switch below.</small></p><div id="gp"><h3>Pump mouth</h3><p class="dim" style="margin:0"><small>The bar is the power lost in the passages.</small></p><div class="opts" id="mouths"></div><p class="dim"><small id="mnote"></small></p>
 <h3>Blades</h3><div class="seg" id="blades"></div><div class="seg" id="rpm"></div><p class="dim"><small id="rnote"></small></p>
