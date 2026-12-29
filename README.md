@@ -29,6 +29,12 @@ The pump mouths now fan out like a fishtail into the slit, and the blades have t
 
 ![Water speed in the old and new mouths](simulator/results/pictures/mouth_flow.jpg)
 
+## Round nozzles, or more pumps?
+
+Tried in 3D, simulated. Round nozzles in place of the slit push about the same. Eight or twelve smaller pumps end up a little behind six, because small pumps and motors waste more. A plain jet still leads. [Details](simulator/README.md#round-nozzles-and-more-pumps-nozzles)
+
+![Push on 350 W](simulator/results/pictures/nozzles_push.jpg)
+
 ## The simulator
 
 79 shapes and 203 flow runs, with sliders to try your own. See [`simulator/`](simulator/).

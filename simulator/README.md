@@ -8,7 +8,8 @@ Live at https://cdomotor-g.github.io/ring-jet/
 - **`page/`** the source of that page. In that folder, `python3 mkcontent.py && python3 build.py ../ring-jet-simulator.html` makes it. `node best.js 350 battery` searches for the best shapes.
 - **`flow/`** the flow runs: 2D slices through a round motor, and 3D checks with six separate pumps.
 - **`pumps/`** the pump runs in 3D: mouth shapes, the full six-pump ring, plain jets with the same mouth, and spinning blades.
-- **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures, `pumps/` the pump runs.
+- **`nozzles/`** round nozzles in place of the slit, 8 and 12 smaller pumps, and a narrower tube, in 3D.
+- **`results/`** `table.csv` has every run on one line. `runs/` has the full numbers, `pictures/` the flow pictures, `pumps/` the pump runs, `nozzles/` the round nozzle runs.
 - **`IDEAS.md`** the shapes that were thought up before any run, and why.
 
 ## Real runs from the page
@@ -114,6 +115,47 @@ One pump, all the way round, with the blades treated as a spinning zone (no movi
 | New, thin rounded edges | 6,500 rpm | 64% |
 
 A run with twice the cells gave 63.7% against 64.5%. The lowest pressure stays far above the point where water boils, so no bubbles are expected. Motors and controllers are **assumed** to pass on 71%, so the page uses 43% overall. The first guess of 37% was about right for the first blades.
+
+### Round nozzles and more pumps (`nozzles/`)
+
+What if the ring slit became a circle of round nozzles, with more and smaller pumps, or a narrower tube? Full 3D runs, all simulated, on 350 W from the battery:
+
+![Push on 350 W](results/pictures/nozzles_push.jpg)
+
+| Shape | Pumps | Standing still | At 1 m/s |
+|---|---|---|---|
+| Plain jets, no ring | 6 | 66 N | 51 N |
+| Best slit ring | 6 | 57 N | 43 N |
+| 6 nozzles | 6 | 56 N | 43 N |
+| 6 nozzles, 80 mm tube | 6 | 59 N | 44 N |
+| 12 nozzles, two to a pump | 6 | 57 N | 42 N |
+| 8 nozzles | 8 smaller | 55 N | 41 N |
+| 12 nozzles | 12 smaller | 52 N | 37 N |
+| 12 nozzles, 80 mm tube | 12 smaller | 52 N | 36 N |
+
+The tube is 120 mm inside unless it says 80.
+
+- **Round nozzles are level with the slit.** Treat gaps under about 5% as a tie.
+- **A plain jet still leads** every ring, by 7 N or more.
+- **More pumps help the water but lose more in the pumps.** If small pumps were as good as big ones, 8 would give 59 / 44 N and 12 would give 62 / 45 N. They aren't, and 12 end up behind six.
+- **A narrower tube changes little:** 3 N up with six pumps, 1 N down with twelve. It does make the motor thinner, 184 mm outside in place of 218 mm with six pumps.
+- **The tail matters little.** Twelve nozzles with a 3, 42 and 120 mm tail give 61 / 45 N, 62 / 45 N and 64 / 44 N, before small-pump losses. With the back opened up so that water also flows in between the nozzles: 61 / 46 N.
+
+![Water speed](results/pictures/nozzles_flow.jpg)
+
+![Shapes](results/pictures/nozzles_shape.jpg)
+
+**What smaller pumps lose.** Twelve pumps that carry the same water have blades 0.71 times the size, eight have 0.87 times.
+
+| | 6 pumps | 8 pumps | 12 pumps | How we know |
+|---|---|---|---|---|
+| Shaft power that ends up in the water | 60% | 58% | 55% | simulated, tip gap kept at a printable 0.4 mm |
+| Motor and controller | 71% | 68% | 61% | **estimate**: a small motor of the same make wastes a bigger share, in step with 1/size |
+| Battery to water | 43% | 39% | 34% | both together |
+
+**How sure.** Simulated, nothing measured. The slit and the plain jet were put through the same steps as a check and came out within 3 N of the earlier 3D runs above. The runs with 12 pumps and the plain jet settled well (within 2%). The slit and the runs with 6 or 8 pumps kept wobbling by 4 to 6%. Finer meshes for the closest comparisons are still running.
+
+`nozzle.py` cuts the motor out of a solid and meshes one slice of it, `batch.py jobs.json` runs the list, `collect.py` sets every shape to the same battery power, `pics.py` and `view3d.py` draw the pictures. Also needs manifold3d and matplotlib.
 
 ### Earlier 3D check
 

@@ -1,5 +1,6 @@
 """One whole pump with its spinning blades and its fixed straightening vanes, in the 34 mm bore. x=0 is the impeller's back plane as in the 3D model.
-usage: pump.py OUT RPM '{"lead_in":46,...}' [flow_Ls=2.95] [iterations=350] [cores=1] [fine=1.0]"""
+usage: pump.py OUT RPM '{"lead_in":46,...}' [flow_Ls=2.95] [iterations=350] [cores=1] [fine=1.0] [nu=1e-6]
+A smaller pump of the same shape is run at this size with thicker water: nu = 1e-6 / (its size as a share of this one)."""
 import sys;from foam import *
 D=dict(tip=33.2,hub=13.,long=15.,lead_in=46.,lead_out=70.,sweep=5.,nb=3,root_t=4.2,tip_t=2.6,nv=5,vt=1.6,vang=[0,-11,-17,-19],vlong=15.,vx=16.5,bevel=0.,vbevel=0.)
 R0,R1=6.5,17.;X=[-18.,-2.5,15.75,33.5,60.]
@@ -56,15 +57,16 @@ def mesh(c,d,fine):
     w(c,"system/snappyHexMeshDict","dictionary","castellatedMesh true;snap true;addLayers false;geometry{"+"".join(f"{s}.stl{{type triSurfaceMesh;name {s};}}" for s in S)+"}castellatedMeshControls{maxLocalCells 4000000;maxGlobalCells 6000000;minRefinementCells 0;nCellsBetweenLevels 2;resolveFeatureAngle 30;features ("+"".join(f'{{file "{s}.eMesh";level 1;}}' for s in S)+");refinementSurfaces{"+"".join(f"{s}{{level (1 1);}}" for s in S)+"}refinementRegions{}locationInMesh (-0.01503 0.00107 0.0118);allowFreeStandingZoneFaces true;}snapControls{nSmoothPatch 3;tolerance 2.0;nSolveIter 40;nRelaxIter 5;nFeatureSnapIter 10;implicitFeatureSnap false;explicitFeatureSnap true;multiRegionFeatureSnap false;}addLayersControls{relativeSizes true;layers{}expansionRatio 1.2;finalLayerThickness 0.4;minThickness 0.1;nGrow 0;featureAngle 60;nRelaxIter 3;nSmoothSurfaceNormals 1;nSmoothNormals 3;nSmoothThickness 10;maxFaceThicknessRatio 0.5;maxThicknessToMedialRatio 0.3;minMedianAxisAngle 90;nBufferCellsNoExtrude 0;nLayerIter 20;}meshQualityControls{maxNonOrtho 65;maxBoundarySkewness 20;maxInternalSkewness 4;maxConcave 80;minVol 1e-16;minTetQuality -1;minArea -1;minTwist 0.02;minDeterminant 0.001;minFaceWeight 0.05;minVolRatio 0.01;minTriangleTwist -1;nSmoothScale 4;errorReduction 0.75;}mergeTolerance 1e-6;")
     w(c,"system/topoSetDict","dictionary",f"actions ({{name rot;type cellSet;action new;source boxToCell;sourceInfo{{box ({X[1]*1e-3} -1 -1) ({X[2]*1e-3} 1 1);}}}}{{name rotor;type cellZoneSet;action new;source setToCellZone;sourceInfo{{set rot;}}}});")
     return sh(c,"(blockMesh && surfaceFeatureExtract && snappyHexMesh -overwrite && topoSet && checkMesh)","log.m")
+NU=1e-6
 def torque(C,t,n,rho=1000.):
     """turning force and forward push of the water on a surface"""
     p,_=C.field(t,"p");u,ub=C.field(t,"U");nt,nb=C.field(t,"nut");k,st=C.b[n];S=C.Sf[st:st+k];A=np.linalg.norm(S,axis=1);nn=S/A[:,None];o=C.own[st:st+k];d=np.abs(((C.Cf[st:st+k]-C.Cc[o])*nn).sum(1));v=u[o]-ub[n];vt=v-(v*nn).sum(1)[:,None]*nn
-    F=rho*(p[o][:,None]*S+((1e-6+nb[n])/d*A)[:,None]*vt);M=np.cross(C.Cf[st:st+k],F).sum(0);return M[0],F.sum(0)[0]
+    F=rho*(p[o][:,None]*S+((NU+nb[n])/d*A)[:,None]*vt);M=np.cross(C.Cf[st:st+k],F).sum(0);return M[0],F.sum(0)[0]
 if __name__=="__main__":
-    c,rpm=sys.argv[1],float(sys.argv[2]);d=dict(D,**json.loads(sys.argv[3] if len(sys.argv)>3 else "{}"));Q=float(sys.argv[4])*1e-3 if len(sys.argv)>4 else Q0/6;it=int(sys.argv[5]) if len(sys.argv)>5 else 350;n=int(sys.argv[6]) if len(sys.argv)>6 else 1;fine=float(sys.argv[7]) if len(sys.argv)>7 else 1.
+    c,rpm=sys.argv[1],float(sys.argv[2]);d=dict(D,**json.loads(sys.argv[3] if len(sys.argv)>3 else "{}"));Q=float(sys.argv[4])*1e-3 if len(sys.argv)>4 else Q0/6;it=int(sys.argv[5]) if len(sys.argv)>5 else 350;n=int(sys.argv[6]) if len(sys.argv)>6 else 1;fine=float(sys.argv[7]) if len(sys.argv)>7 else 1.;NU=float(sys.argv[8]) if len(sys.argv)>8 else 1e-6
     shutil.rmtree(c,ignore_errors=True);os.makedirs(c);t0=time.time();Uz=Q/(np.pi*(R1**2-R0**2)*1e-6);om=-rpm*2*np.pi/60
     spin="type movingWallVelocity;"
-    fluid(c,Uz,it,None,{"inlet":(f"type fixedValue;value uniform ({Uz} 0 0);","type zeroGradient;","in"),"outlet":("type inletOutlet;inletValue uniform (0 0 0);value uniform (0 0 0);","type fixedValue;value uniform 0;","out"),"blades|hubspin":(f"type rotatingWallVelocity;origin (0 0 0);axis (1 0 0);omega {om};value uniform (0 0 0);","type zeroGradient;","wall"),"shroud|shroudspin|hub|vanes":NOSLIP},k0=.02,wi=25,keep=6,relax=(.3,.7,.5))
+    fluid(c,Uz,it,None,{"inlet":(f"type fixedValue;value uniform ({Uz} 0 0);","type zeroGradient;","in"),"outlet":("type inletOutlet;inletValue uniform (0 0 0);value uniform (0 0 0);","type fixedValue;value uniform 0;","out"),"blades|hubspin":(f"type rotatingWallVelocity;origin (0 0 0);axis (1 0 0);omega {om};value uniform (0 0 0);","type zeroGradient;","wall"),"shroud|shroudspin|hub|vanes":NOSLIP},k0=.02,wi=25,keep=6,relax=(.3,.7,.5));w(c,"constant/transportProperties","dictionary",f"transportModel Newtonian;nu {NU:g};")
     rc=mesh(c,d,fine);tm=time.time()-t0
     if rc:print("mesh failed",rc);sys.exit(1)
     w(c,"constant/MRFProperties","dictionary",f"MRF1{{cellZone rotor;active yes;nonRotatingPatches (shroudspin shroud hub vanes inlet outlet);origin (0 0 0);axis (1 0 0);omega {om};}}")
@@ -77,5 +79,5 @@ if __name__=="__main__":
         for q in("inlet","outlet"):
             k,st=C.b[q];S=C.Sf[st:st+k];f=(ub[q]*S).sum(1);pp=pb[q] if q=="outlet" else p[C.own[st:st+k]];e[q]=1000*(f*(pp+.5*(ub[q]**2).sum(1))).sum();e[q+"x"]=1000*(f*(pp+.5*ub[q][:,0]**2)).sum()
         R.append((T*om,e["outlet"]+e["inlet"],e["outletx"]+e["inletx"],T))
-    R=np.array(R);m=np.median(R,0);r=dict(rpm=rpm,Q=Q,d=d,cells=int(C.nc),shaft=abs(m[0]),water=m[1],water_x=m[2],eff=m[2]/abs(m[0]),head=m[2]/Q/9810,hist=[[round(float(v),2) for v in q[:3]] for q in R],spread=float(np.std(R[:,2]/abs(R[:,0]))),tmesh=round(tm),t=round(time.time()-t0),its=C.times()[-1])
+    R=np.array(R);m=np.median(R,0);r=dict(rpm=rpm,Q=Q,nu=NU,d=d,cells=int(C.nc),shaft=abs(m[0]),water=m[1],water_x=m[2],eff=m[2]/abs(m[0]),head=m[2]/Q/9810,hist=[[round(float(v),2) for v in q[:3]] for q in R],spread=float(np.std(R[:,2]/abs(R[:,0]))),tmesh=round(tm),t=round(time.time()-t0),its=C.times()[-1])
     json.dump(r,open(c+"/res.json","w"));print(json.dumps(r))
