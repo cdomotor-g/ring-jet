@@ -139,7 +139,7 @@ The tube is 120 mm inside unless it says 80.
 - **A plain jet still leads** every ring, by 7 N or more.
 - **More pumps help the water but lose more in the pumps.** If small pumps were as good as big ones, 8 would give 59 / 44 N and 12 would give 62 / 45 N. They aren't, and 12 end up behind six.
 - **A narrower tube changes little:** 3 N up with six pumps, 1 N down with twelve. It does make the motor thinner, 184 mm outside in place of 218 mm with six pumps.
-- **The tail matters little.** Twelve nozzles with a 3, 42 and 120 mm tail give 61 / 45 N, 62 / 45 N and 64 / 44 N, before small-pump losses. With the back opened up so that water also flows in between the nozzles: 61 / 46 N.
+- **The tail matters little.** Twelve nozzles with a 3, 42 and 120 mm tail give 61 / 45 N, 62 / 45 N and 64 / 44 N, before small-pump losses. With the back opened up so that water also flows in between the nozzles: 61 / 46 N. Nozzles a third wider: 60 / 41 N.
 
 ![Water speed](results/pictures/nozzles_flow.jpg)
 
@@ -153,7 +153,7 @@ The tube is 120 mm inside unless it says 80.
 | Motor and controller | 71% | 68% | 61% | **estimate**: a small motor of the same make wastes a bigger share, in step with 1/size |
 | Battery to water | 43% | 39% | 34% | both together |
 
-**How sure.** Simulated, nothing measured. The slit and the plain jet were put through the same steps as a check and came out within 3 N of the earlier 3D runs above. The runs with 12 pumps and the plain jet settled well (within 2%). The slit and the runs with 6 or 8 pumps kept wobbling by 4 to 6%. Finer meshes for the closest comparisons are still running.
+**How sure.** Simulated, nothing measured. The slit and the plain jet were put through the same steps as a check and came out within 3 N of the earlier 3D runs above. Finer meshes, with 1.5 to 2.1 times the cells, gave the same push for the power within 1% for 12 nozzles, the slit and 6 nozzles in the 80 mm tube (standing still). The runs with 12 pumps and the plain jet settled well (within 2%, but 6% for the wider nozzles on the move). The slit and the runs with 6 or 8 pumps kept wobbling by 4 to 6%. The motor losses are the weakest part, so read the loss from more pumps as a likely size, not an exact one.
 
 `nozzle.py` cuts the motor out of a solid and meshes one slice of it, `batch.py jobs.json` runs the list, `collect.py` sets every shape to the same battery power, `pics.py` and `view3d.py` draw the pictures. Also needs manifold3d and matplotlib.
 
