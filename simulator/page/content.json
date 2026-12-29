@@ -6,9 +6,10 @@
   {
    "h": "From flow simulation",
    "l": [
-    "Push and water power for 112 shapes, standing still and moving, 281 runs",
+    "Push and water power for 124 shapes, standing still and moving, 317 runs",
     "Tested on nine shapes hidden from the fit, on the same power. The five that the best-shape finder picked came within 6%. The four odd ones were harder: the wide outlet with no tail read about 20% low, and two others missed by a quarter to a half at 1.5 m/s. All nine are in the fit now",
     "Five more were hidden the same way, with aimed openings, several jets and hand-drawn curves. Standing still they came within 14%. At 1.5 m/s four came within 18%, and the fifth, a wide tube aimed 40°, hardly pushes at that speed and read too low. They are in the fit now too",
+    "The finder’s twelve best ideas with one to four jets were run for real, 36 runs. One jet won. On 350 W, two jets lost at least 3 N, three and four lost 5 N or more. The finder still guesses several jets a few newtons too high",
     "Pump mouths: 12 shapes on one pump in 3D, then the best ones in the full six-pump ring. Finer runs agree the new one wastes about half",
     "Spinning blades: three blade shapes at up to three speeds each. The new blades pass on 60% of what the motor shaft gives them",
     "The plain jet with its own smooth mouth, three nozzle sizes",
@@ -358,6 +359,10 @@
   "f2j_speed": "Finder: two jets, moving",
   "f2j_still": "Finder: two jets, still",
   "f3j_still": "Finder: three jets, still",
+  "f2k_all": "Finder 2: two jets, all-round",
+  "f3k_all": "Finder 2: three jets, all-round",
+  "f2k_speed": "Finder 2: two jets, moving",
+  "f3k_speed": "Finder 2: three jets, moving",
   "theirs": "Wide outlet, no tail",
   "st8": "Tail at 8°",
   "st12": "Tail at 12°",

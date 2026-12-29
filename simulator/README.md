@@ -29,9 +29,9 @@ The button **Run this shape for real** opens a filled-in request (an issue) on G
 5. `flow/solve3d.py` and `flow/check3d.py` repeat the winners in 3D.
 6. `pumps/` tests the pump mouths and blades. `pumps/collect.py` boils those runs down for the page.
 
-Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs10.json`, `extend.py` for the slow ones, `fit.py`, `steep.py`, `check3d.py`, then build the page.
+Run order: `batch.py jobs.json`, `fit.py`, `batch.py jobs2.json` to `jobs11.json`, `extend.py` for the slow ones, `fit.py`, `steep.py`, `check3d.py`, then build the page.
 
-`jobs6.json` holds steep tails and curved or sloped insides, `jobs7.json` the angled jets, `jobs8.json` shapes the best-shape finder picked, run to check it. `jobs9.json` holds aimed openings, two to four jets and drawn curves, `jobs10.json` what the finder picked with one to four jets. `fit.py --hide theirs,ho16,ho9,ho_ja15` leaves four of them out and predicts them, as an honest test:
+`jobs6.json` holds steep tails and curved or sloped insides, `jobs7.json` the angled jets, `jobs8.json` shapes the best-shape finder picked, run to check it. `jobs9.json` holds aimed openings, two to four jets and drawn curves, `jobs10.json` and `jobs11.json` what the finder picked with one to four jets. `fit.py --hide theirs,ho16,ho9,ho_ja15` leaves four of them out and predicts them, as an honest test:
 
 | Hidden shape, 130 W in the water | Standing still | 1 m/s | 1.5 m/s |
 |---|---|---|---|
@@ -139,7 +139,16 @@ Some runs never settled. They are marked in `table.csv` and not used.
 
 **Swinging the whole opening.** The jet angle slider bends the channel before the slit, the yellow knob on the drawing turns the opening itself. Aiming in costs push, more with every degree. On 130 W in the water, standing still / at 1.5 m/s: 15° gives 61 / 36 N, 30° gives 54 / 31 N, 45° gives 40 / 25 N and 60° gives 28 / 15 N. The best straight one gives about 61 / 36 N. At 60° the water meets in the middle and part of it shoots out the front.
 
-**Several jets.** Two to four jets were run with the slits splitting the same water. None beat the best single jet: they join into one stream along the wall, and every extra slit adds wall for the water to rub on. Two come close (57 / 36 N at best), three and four fall behind at speed.
+**Several jets.** Two to four jets share the same water. The finder searched each number of jets on its own, over position, width and angle, and its twelve best ideas were then run for real (`jobs10.json`, `jobs11.json`, 36 runs). The best figure in any run with that many jets, on 350 W of battery:
+
+| Jets | Push still | Push at 1 m/s |
+|---|---|---|
+| One | 58 N | 40 N |
+| Two | 53 N | 37 N |
+| Three | 49 N | 35 N |
+| Four | 50 N | 33 N |
+
+More jets don't help. The finder's newest one-jet shape gives 57 / 40 N, about 1 N more than its older best, which is within the scatter. The jets join into one stream along the wall, and every extra slit adds wall for the water to rub on. The finder still guesses several jets a few newtons too high, so run one for real before trusting it.
 
 **Drawn curves.** Gentle ones, up to about 10 mm either way, move the push by a few newtons and none beat a smooth wall. A big bulge outside (30 mm) costs about a third at 1.5 m/s.
 
