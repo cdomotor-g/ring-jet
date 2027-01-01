@@ -1,0 +1,123 @@
+{
+ "note": "simulated and calculated, not measured",
+ "inside range of pump runs, phi": [
+  0.454,
+  0.518
+ ],
+ "cases": {
+  "fishtail": {
+   "run": {
+    "flow_Ls": 2.95,
+    "push_N": 8.16,
+    "pump_water_W": 20.3,
+    "jet_W": 11.7
+   },
+   "20 W": {
+    "rpm": 4234,
+    "flow_Ls": 2.21,
+    "push_g": 465,
+    "phi": 0.521,
+    "pump_eff": 0.596,
+    "scale_g": 480,
+    "scale_low_g": 430,
+    "scale_high_g": 520
+   },
+   "40 W": {
+    "rpm": 5335,
+    "flow_Ls": 2.78,
+    "push_g": 738,
+    "phi": 0.521,
+    "pump_eff": 0.596,
+    "scale_g": 770,
+    "scale_low_g": 690,
+    "scale_high_g": 830
+   },
+   "58 W": {
+    "rpm": 6038,
+    "flow_Ls": 3.15,
+    "push_g": 946,
+    "phi": 0.521,
+    "pump_eff": 0.596,
+    "scale_g": 990,
+    "scale_low_g": 880,
+    "scale_high_g": 1070
+   }
+  },
+  "old": {
+   "run": {
+    "flow_Ls": 2.95,
+    "push_N": 8.55,
+    "pump_water_W": 30.7,
+    "jet_W": 11.7
+   },
+   "20 W": {
+    "rpm": 4093,
+    "flow_Ls": 1.96,
+    "push_g": 386,
+    "phi": 0.48,
+    "pump_eff": 0.635,
+    "scale_g": 400,
+    "scale_low_g": 360,
+    "scale_high_g": 430
+   },
+   "40 W": {
+    "rpm": 5157,
+    "flow_Ls": 2.47,
+    "push_g": 613,
+    "phi": 0.48,
+    "pump_eff": 0.635,
+    "scale_g": 640,
+    "scale_low_g": 570,
+    "scale_high_g": 690
+   },
+   "58 W": {
+    "rpm": 5837,
+    "flow_Ls": 2.8,
+    "push_g": 786,
+    "phi": 0.48,
+    "pump_eff": 0.635,
+    "scale_g": 820,
+    "scale_low_g": 730,
+    "scale_high_g": 880
+   }
+  },
+  "plain": {
+   "run": {
+    "flow_Ls": 2.95,
+    "push_N": 8.84,
+    "pump_water_W": 19.3,
+    "jet_W": 11.7
+   },
+   "20 W": {
+    "rpm": 4251,
+    "flow_Ls": 2.23,
+    "push_g": 517,
+    "phi": 0.526,
+    "pump_eff": 0.59,
+    "scale_g": 520,
+    "scale_low_g": 460,
+    "scale_high_g": 560
+   },
+   "40 W": {
+    "rpm": 5356,
+    "flow_Ls": 2.81,
+    "push_g": 820,
+    "phi": 0.526,
+    "pump_eff": 0.59,
+    "scale_g": 820,
+    "scale_low_g": 730,
+    "scale_high_g": 890
+   },
+   "58 W": {
+    "rpm": 6062,
+    "flow_Ls": 3.19,
+    "push_g": 1051,
+    "phi": 0.526,
+    "pump_eff": 0.59,
+    "scale_g": 1050,
+    "scale_low_g": 940,
+    "scale_high_g": 1140
+   }
+  }
+ }
+}

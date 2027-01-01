@@ -17,7 +17,7 @@ A hollow electric boat motor. Six small pumps inside the tube wall push a ring o
 | Electric power | 350 W (blades simulated, motor losses assumed) |
 | Size | 150 mm pipe inside a 225 mm pipe, 12 mm slit |
 | Motors | six 2838 350 KV waterproof brushless, 22.2 V |
-| Parts | about A$1,470, in three stages |
+| Parts | about A$1,360, in two stages |
 
 **A plain jet still pushes harder.** With the same pumps and power it gives about 65 N standing still and 50 N at 1 m/s. The best ring shape found so far gives 59 N and 42 N, and weighs twice as much.
 
@@ -28,6 +28,12 @@ The pump mouths now fan out like a fishtail into the slit, and the blades have t
 ![Old and new pump outlets](simulator/results/pictures/mouth_shape.jpg)
 
 ![Water speed in the old and new mouths](simulator/results/pictures/mouth_flow.jpg)
+
+## The one-pump test
+
+One real pump in a small printed body, with three outlets that swap over: the new fishtail mouth, the first design and a plain nozzle. Nothing is built yet. [Print list, steps and the push to expect](test-rig/README.md)
+
+![The test pieces](test-rig/pictures/test-pieces.png)
 
 ## Round nozzles, or more pumps?
 
@@ -44,9 +50,9 @@ Tried in 3D, simulated. Round nozzles in place of the slit push about the same. 
 | Folder or file | What it is |
 |---|---|
 | `ring-jet-design-sheets.pdf` | The design on a few pages. Start here. Page 1 is the December 27 update, the rest shows the first version. |
-| `ring-jet-parts-list.xlsx` | Parts, prices and shops, in three stages |
+| `ring-jet-parts-list.xlsx` | Parts, prices and shops, in two stages. The first is the one-pump test |
 | `print-files/` | Printable parts (STEP, STL, 3MF), with ring parts cut in thirds for small printers |
-| `test-rig/` | Parts for the one-pump test, the first thing worth building |
+| `test-rig/` | The one-pump test: printable pieces, steps and the push to expect. The first thing worth building |
 | `pictures/` | Cutaway, flow, wiring and test pictures |
 | `model/` | Saved copy of the 3D model project |
 | `simulator/` | Shape simulator: page with sliders, flow runs, pump mouth and blade runs, results table |
